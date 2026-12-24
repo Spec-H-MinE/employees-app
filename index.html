@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كشف حركة مواصلات الموظف الشهرية والحضور والانصراف</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M32 20v13l9 6' fill='none' stroke='%2338bdf8' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      background-color: #f0f2f5;
+      color: #0f172a;
+    }
+
+    #splashLoader {
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    #splashLoader.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .photo-crop-frame {
+      width: 120px;
+      height: 120px;
+      overflow: hidden;
+      position: relative;
+      border-radius: 6px;
+      background: #e2e8f0;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      border: 1px solid #94a3b8;
+    }
+    .photo-crop-frame:active { cursor: grabbing; }
+    .photo-crop-frame img {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform-origin: center center;
+      pointer-events: none;
+      max-width: none;
+    }
+
+    .combo-dropdown { position: relative; }
+    .combo-list {
+      position: absolute;
+      top: calc(100% + 2px);
+      right: 0;
+      left: 0;
+      z-index: 45;
+      max-height: 200px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+    }
+
+    .win-window {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    }
+    .win-titlebar {
+      background: linear-gradient(to left, #1e3a8a, #0f172a);
+      color: #fff;
+      padding: 6px 12px;
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .win-draggable .win-titlebar { cursor: move; }
+    .win-input {
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      background: #ffffff;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .win-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .win-btn {
+      border-radius: 4px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 12px;
+      transition: all 0.15s;
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body { background: #fff !important; color: #000 !important; font-size: 10px !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print { display: none !important; }
+      header { position: static !important; box-shadow: none !important; border-bottom: 2px solid #1e3a8a !important; margin-bottom: 8px !important; }
+      main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .win-window { border: 1px solid #94a3b8 !important; box-shadow: none !important; margin-bottom: 8px !important; }
+      table { width: 100% !important; border-collapse: collapse !important; }
+      th, td { border: 1px solid #94a3b8 !important; padding: 4px 5px !important; font-size: 9.5px !important; color: #000 !important; }
+      th { background-color: #e2e8f0 !important; }
+      input, select, textarea { border: none !important; background: transparent !important; padding: 0 !important; color: #000 !important; }
+
+      body.print-single-day header,
+      body.print-single-day main,
+      body.print-single-day #loginSection,
+      body.print-single-day #splashLoader,
+      body.print-single-day #toastContainer,
+      body.print-single-day #confirmModal {
+        display: none !important;
+      }
+      body.print-single-day #previewModal {
+        display: flex !important;
+        position: static !important;
+        background: #fff !important;
+        padding: 0 !important;
+        inset: auto !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
+      }
+      body.print-single-day #previewModal .win-window {
+        max-width: 100% !important;
+        width: 100% !important;
+        border: 1px solid #1e3a8a !important;
+        box-shadow: none !important;
+        position: static !important;
+      }
+      body.print-single-day #previewModal .preview-actions,
+      body.print-single-day #previewModal .preview-close-btn {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- شاشة التحميل -->
+  <div id="splashLoader" class="fixed inset-0 z-[100] bg-slate-900 flex flex-col items-center justify-center p-6 no-print">
+    <div class="w-full max-w-md bg-slate-800 border border-slate-600 rounded-md p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 mx-auto mb-3 rounded bg-blue-600 flex items-center justify-center text-white text-xl font-extrabold">م</div>
+      <h1 class="text-base font-extrabold text-white mb-1">كشف حركة مواصلات الموظف الشهرية</h1>
+      <p id="splashStatusText" class="text-xs text-emerald-300 font-semibold mb-4">جاري تهيئة النظام وفحص قاعدة البيانات...</p>
+      <div class="w-full h-3 bg-slate-950 rounded-sm overflow-hidden border border-slate-600">
+        <div id="splashProgressBar" class="h-full w-[1%] bg-emerald-500 transition-all duration-150"></div>
+      </div>
+      <div class="mt-2 flex items-center justify-between text-[11px] font-bold">
+        <span id="splashPathLabel" class="text-slate-400">المسار: ./users_db.enc</span>
+        <span id="splashPercentText" class="text-emerald-400">1%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعارات Toast -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 z-[95] flex flex-col gap-2 no-print max-w-sm"></div>
+
+  <!-- مربع تأكيد (دائماً في المقدمة z-[90]) -->
+  <div id="confirmModal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/55 p-4 no-print">
+    <div class="win-window win-draggable max-w-md w-full overflow-hidden">
+      <div class="win-titlebar">
+        <h3 id="confirmTitle" class="text-xs font-extrabold">تأكيد الإجراء</h3>
+      </div>
+      <div class="p-4">
+        <p id="confirmMessage" class="text-xs text-slate-700 mb-3 leading-relaxed"></p>
+        <div id="confirmAdminPassBox" class="hidden mb-3">
+          <label class="block text-[11px] font-bold text-rose-800 mb-1">كلمة مرور الأدمن للتأكيد:</label>
+          <input type="password" id="confirmAdminPassInput" class="win-input w-full" placeholder="أدخل كلمة مرور الأدمن" />
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" id="confirmCancelBtn" class="win-btn border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800">إلغاء</button>
+          <button type="button" id="confirmOkBtn" class="win-btn bg-rose-600 hover:bg-rose-700 text-white">تأكيد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تنبيه رمز التحقق لمرة واحدة -->
+  <div id="recoveryCodeAlertModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/60 p-4 no-print">
+    <div class="win-window win-draggable max-w-md w-full overflow-hidden">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">رمز التحقق الشخصي (يظهر لمرة واحدة)</h3>
+      </div>
+      <div class="p-5 text-center space-y-3">
+        <p class="text-xs text-slate-700 leading-relaxed">
+          احتفظ برمز التحقق التالي في مكان آمن؛ ستحتاجه في حال نسيت كلمة المرور لتغييرها مباشرة:
+        </p>
+        <div id="recoveryCodeAlertValue" class="text-2xl font-extrabold tracking-widest text-blue-900 bg-blue-50 border-2 border-dashed border-blue-400 rounded-lg py-3 select-all">------</div>
+        <div class="flex items-center justify-center gap-2">
+          <button type="button" onclick="copyRecoveryCodeAlert()" class="win-btn bg-slate-200 hover:bg-slate-300 text-slate-800">نسخ الرمز</button>
+          <button type="button" onclick="closeRecoveryCodeAlertModal()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white">تم الحفظ، متابعة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تغيير / استعادة كلمة المرور للموظف -->
+  <div id="passwordModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/55 p-4 no-print">
+    <div class="win-window win-draggable max-w-md w-full overflow-hidden">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">تغيير / استعادة كلمة المرور</h3>
+        <button type="button" onclick="closePasswordModal()" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">×</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded border border-slate-200">
+          <button type="button" id="pwTabChangeBtn" onclick="switchPasswordTab('change')" class="win-btn bg-blue-700 text-white text-[11px] py-1">تغيير (مع القديمة)</button>
+          <button type="button" id="pwTabForgotBtn" onclick="switchPasswordTab('forgot')" class="win-btn bg-transparent text-slate-700 text-[11px] py-1">نسيت كلمة المرور</button>
+        </div>
+
+        <!-- تبويب تغيير كلمة المرور -->
+        <form id="pwChangeForm" onsubmit="handleEmployeeChangePassword(event)" class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رقم الهوية (9 أرقام)</label>
+            <input type="text" id="pwChangeEmpId" required maxlength="9" class="win-input w-full" placeholder="مثال: 401234567" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">كلمة المرور القديمة <span class="font-normal text-slate-400">(اتركها فارغة إن لم توجد)</span></label>
+            <input type="password" id="pwChangeOld" class="win-input w-full" placeholder="كلمة المرور الحالية" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">كلمة المرور الجديدة</label>
+            <input type="password" id="pwChangeNew" required class="win-input w-full" placeholder="أدخل كلمة المرور الجديدة" />
+          </div>
+          <p id="pwChangeMsg" class="hidden text-[11px] font-bold"></p>
+          <div class="flex justify-end gap-1.5 pt-1">
+            <button type="button" onclick="closePasswordModal()" class="win-btn border-slate-300 bg-slate-100 text-slate-800">إلغاء</button>
+            <button type="submit" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white">حفظ كلمة المرور</button>
+          </div>
+        </form>
+
+        <!-- تبويب نسيت كلمة المرور -->
+        <div id="pwForgotPane" class="hidden space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رقم الهوية (9 أرقام)</label>
+            <input type="text" id="pwForgotEmpId" maxlength="9" class="win-input w-full" placeholder="مثال: 401234567" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رمز التحقق (6 خانات)</label>
+            <input type="text" id="pwForgotCode" maxlength="6" class="win-input w-full uppercase font-bold tracking-widest" placeholder="أدخل رمز التحقق" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">كلمة المرور الجديدة (عند التحقق بالرمز)</label>
+            <input type="password" id="pwForgotNew" class="win-input w-full" placeholder="أدخل كلمة المرور الجديدة" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">ملاحظة للأدمن (في حال إرسال طلب)</label>
+            <input type="text" id="pwForgotNote" class="win-input w-full" placeholder="اختياري: فقدت رمز التحقق..." />
+          </div>
+          <p id="pwForgotMsg" class="hidden text-[11px] font-bold"></p>
+          <div class="flex flex-wrap justify-between gap-1.5 pt-1">
+            <button type="button" onclick="handleSubmitPasswordResetRequest()" class="win-btn bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px]">إرسال طلب للأدمن</button>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="closePasswordModal()" class="win-btn border-slate-300 bg-slate-100 text-slate-800">إلغاء</button>
+              <button type="button" onclick="handleResetPasswordWithCode()" class="win-btn bg-blue-700 hover:bg-blue-800 text-white">تغيير بالرمز</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة طلبات إعادة تعيين كلمة المرور (أدمن) -->
+  <div id="passwordRequestsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="win-window win-draggable max-w-4xl w-full overflow-hidden max-h-[85vh] flex flex-col">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">طلبات إعادة تعيين كلمة المرور</h3>
+        <button type="button" onclick="closePasswordRequestsModal()" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">×</button>
+      </div>
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead class="sticky top-0 bg-slate-200 text-slate-800 border-b border-slate-300">
+            <tr>
+              <th class="py-1.5 px-2 border-l border-slate-300">التاريخ</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">رقم الهوية</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الاسم</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">ملاحظة الموظف</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الحالة</th>
+              <th class="py-1.5 px-2 text-center">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="passwordRequestsTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة تفاصيل السجل -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="win-window win-draggable max-w-lg w-full overflow-hidden">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">معاينة تفاصيل الحركة اليومية</h3>
+        <button type="button" onclick="closePreviewModal()" class="preview-close-btn w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center">×</button>
+      </div>
+      <div id="previewModalContent" class="p-4 grid grid-cols-2 gap-2.5 text-xs"></div>
+      <div class="preview-actions px-4 py-2.5 bg-slate-100 border-t border-slate-300 flex justify-end gap-2">
+        <button type="button" onclick="printSingleDayPreview()" class="win-btn bg-cyan-700 hover:bg-cyan-800 text-white">طباعة</button>
+        <button type="button" onclick="closePreviewModal()" class="win-btn bg-slate-800 hover:bg-slate-900 text-white">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة سجل الحركات والدخول (أدمن) -->
+  <div id="auditLogModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="win-window win-draggable max-w-5xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">سجل الحركات والتعديلات وسجل الدخول</h3>
+        <button type="button" onclick="closeAuditLogModal()" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">×</button>
+      </div>
+      <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="auditTypeFilter" onchange="renderAuditLogTable()" class="win-input font-bold">
+            <option value="ALL">الكل</option>
+            <option value="LOGIN">سجل الدخول</option>
+            <option value="ACTIVITY">الحركات والتعديلات</option>
+          </select>
+          <input type="text" id="auditSearchInput" oninput="renderAuditLogTable()" placeholder="بحث بالهوية أو الاسم أو التفاصيل..." class="win-input w-60" />
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="exportAuditLogCSV()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px]">تصدير CSV</button>
+          <button type="button" onclick="requestClearAuditLog()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white text-[11px]">مسح السجل</button>
+        </div>
+      </div>
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead class="sticky top-0 bg-slate-200 text-slate-800 border-b border-slate-300">
+            <tr>
+              <th class="py-1.5 px-2 border-l border-slate-300">الوقت</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">النوع</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">المنفّذ / الهوية</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الحالة</th>
+              <th class="py-1.5 px-2">التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="auditLogTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة استيراد Excel المؤقت للموظفين (أدمن) -->
+  <div id="excelEmployeesImportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="win-window win-draggable max-w-5xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">استيراد الموظفين من Excel (تحديد يدوي ومعاينة مؤقتة)</h3>
+        <button type="button" onclick="closeExcelEmployeesImportModal()" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">×</button>
+      </div>
+      <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
+          <label>ورقة العمل:</label>
+          <select id="impSheetSelect" onchange="rebuildExcelImportCandidates()" class="win-input font-bold"></select>
+          <label>عمود الهوية:</label>
+          <select id="impIdColSelect" onchange="rebuildExcelImportCandidates()" class="win-input font-bold"></select>
+          <label>الاسم:</label>
+          <select id="impNameColSelect" onchange="rebuildExcelImportCandidates()" class="win-input font-bold"></select>
+          <label>المسمى:</label>
+          <select id="impTitleColSelect" onchange="rebuildExcelImportCandidates()" class="win-input font-bold"></select>
+          <label>الوزارة:</label>
+          <select id="impMinColSelect" onchange="rebuildExcelImportCandidates()" class="win-input font-bold"></select>
+          <label>كلمة السر:</label>
+          <select id="impPassColSelect" onchange="rebuildExcelImportCandidates()" class="win-input font-bold"></select>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-3 font-bold text-slate-700">
+            <label class="flex items-center gap-1"><input type="checkbox" id="impColName" checked onchange="renderExcelImportPreview()" /> تطبيق الاسم</label>
+            <label class="flex items-center gap-1"><input type="checkbox" id="impColTitle" checked onchange="renderExcelImportPreview()" /> تطبيق المسمى</label>
+            <label class="flex items-center gap-1"><input type="checkbox" id="impColMinistry" checked onchange="renderExcelImportPreview()" /> تطبيق الوزارة</label>
+            <label class="flex items-center gap-1"><input type="checkbox" id="impColPassword" onchange="renderExcelImportPreview()" /> تطبيق كلمة السر</label>
+          </div>
+          <div id="excelImportSummary" class="text-[11px] font-extrabold text-blue-800"></div>
+        </div>
+      </div>
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead class="sticky top-0 bg-slate-200 text-slate-800 border-b border-slate-300">
+            <tr>
+              <th class="py-1.5 px-2 border-l border-slate-300 text-center"><input type="checkbox" id="impSelectAllRows" checked onchange="toggleAllExcelImportRows(this.checked)" /></th>
+              <th class="py-1.5 px-2 border-l border-slate-300">رقم الهوية</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الاسم</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">المسمى</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الوزارة / المقر</th>
+              <th class="py-1.5 px-2">الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="excelImportPreviewBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+      <div class="p-3 bg-slate-100 border-t border-slate-300 flex justify-end gap-2">
+        <button type="button" onclick="closeExcelEmployeesImportModal()" class="win-btn border-slate-300 bg-white text-slate-800">إلغاء</button>
+        <button type="button" onclick="applyExcelEmployeesImport()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white">اعتماد المحددين وحفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة حذف سجلات الحضور والانصراف الجماعي (أدمن) -->
+  <div id="bulkDeleteRecordsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="win-window win-draggable max-w-2xl w-full overflow-hidden max-h-[85vh] flex flex-col">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">حذف سجلات الحضور والانصراف للموظفين</h3>
+        <button type="button" onclick="closeBulkDeleteRecordsModal()" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">×</button>
+      </div>
+      <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <label class="font-bold">النطاق:</label>
+          <select id="bulkDeleteScope" class="win-input font-bold">
+            <option value="CURRENT_MONTH">الشهر المحدد حالياً</option>
+            <option value="ALL">جميع السجلات</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+          <input type="checkbox" id="bulkDeleteSelectAll" onchange="toggleBulkDeleteSelectAll(this.checked)" />
+          <span>تحديد الجميع</span>
+        </label>
+      </div>
+      <div class="overflow-auto flex-1 p-2">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead class="bg-slate-200 border-b border-slate-300">
+            <tr>
+              <th class="py-1 px-2 text-center w-10">اختيار</th>
+              <th class="py-1 px-2">الهوية</th>
+              <th class="py-1 px-2">الاسم</th>
+              <th class="py-1 px-2">عدد السجلات</th>
+            </tr>
+          </thead>
+          <tbody id="bulkDeleteEmployeesBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+      <div class="p-3 bg-slate-100 border-t border-slate-300 flex justify-end gap-2">
+        <button type="button" onclick="closeBulkDeleteRecordsModal()" class="win-btn border-slate-300 bg-white text-slate-800">إلغاء</button>
+        <button type="button" onclick="requestExecuteBulkDeleteRecords()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white">حذف السجلات المحددة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شريط العنوان العلوي -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow border-b border-slate-700">
+    <div class="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center font-extrabold text-base shadow">م</div>
+        <div>
+          <h1 id="pageMainTitle" class="text-sm font-extrabold">كشف حركة مواصلات الموظف الشهرية</h1>
+          <div class="text-[11px] text-slate-300 flex items-center gap-2 mt-0.5">
+            <span>قاعدة البيانات: <b class="text-emerald-300">users_db.enc</b></span>
+            <span id="dbConnectionBadge" class="px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-500/70 text-amber-300 text-[10px] font-bold">تخزين محلي احتياطي</span>
+            <span id="cloudStatusBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-sky-300 text-[10px] font-bold">السحابة: جاهز</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="headerControls" class="hidden flex-wrap items-center gap-1.5 no-print">
+        <div class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-xs">
+          <span class="text-slate-400">المستخدم:</span>
+          <span id="activeUserLabel" class="font-bold text-white">-</span>
+        </div>
+        <button type="button" onclick="tripleSave(true)" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white">حفظ (UserDB)</button>
+        <button type="button" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white">حفظ سحابة</button>
+        <button type="button" onclick="toggleAdminPanel()" id="btnToggleAdmin" class="hidden win-btn bg-indigo-600 hover:bg-indigo-700 text-white">لوحة الأدمن</button>
+        <button type="button" onclick="window.print()" class="win-btn bg-cyan-700 hover:bg-cyan-800 text-white">طباعة</button>
+        <button type="button" onclick="logout()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== شاشة تسجيل الدخول ==================== -->
+  <section id="loginSection" class="flex-1 flex items-center justify-center p-4 no-print">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2">
+        <div class="p-8 border-b md:border-b-0 md:border-l border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">تسجيل الدخول للنظام</span>
+              <button type="button" id="btnFetchAndUnlockLogin" onclick="fetchDbAndUnlockLogin()" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+                جلب البيانات وفتح الدخول
+              </button>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900 mb-1.5">أهلاً بك في نظام المواصلات</h2>
+            <p id="loginGateStatus" class="text-xs text-amber-700 font-bold mb-5">شاشة الدخول مقفلة مؤقتاً — اضغط «جلب البيانات وفتح الدخول» لمزامنة السحابة وDB.</p>
+
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+              <div>
+                <label for="loginUsername" class="block text-xs font-extrabold text-slate-800 mb-1.5">اسم المستخدم (رقم الهوية - 9 أرقام)</label>
+                <input type="text" id="loginUsername" disabled placeholder="مثال: 401234567 أو ادمين" class="w-full rounded-xl border-2 border-slate-300 disabled:bg-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 px-3.5 py-2.5 text-sm outline-none transition" />
+                <p id="loginWarning" class="hidden text-xs font-bold text-rose-600 mt-1"></p>
+              </div>
+              <div>
+                <label for="loginPassword" class="block text-xs font-extrabold text-slate-800 mb-1.5">كلمة المرور <span class="font-normal text-slate-400">(تقبل الفارغة للموظف)</span></label>
+                <input type="password" id="loginPassword" disabled placeholder="أدخل كلمة المرور" class="w-full rounded-xl border border-slate-300 disabled:bg-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 px-3.5 py-2.5 text-sm outline-none transition" />
+                <div class="mt-1.5 flex justify-end">
+                  <button type="button" onclick="openPasswordModal('change')" class="text-[11px] font-bold text-blue-700 hover:underline">تغيير كلمة المرور / نسيت كلمة المرور</button>
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                <input type="checkbox" id="rememberUserCheck" disabled checked class="w-4 h-4 accent-blue-600 rounded" />
+                <span>حفظ اسم المستخدم والهوية في قائمة الدخول السريع</span>
+              </label>
+              <button type="submit" id="btnLoginSubmit" disabled class="w-full rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-extrabold text-sm py-2.5 shadow-sm transition">دخول إلى النظام</button>
+            </form>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-500">قاعدة البيانات الشاملة (users_db.enc):</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="exportUsersDbEncFile()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold transition">تصدير users_db.enc</button>
+              <label class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer transition">
+                استيراد users_db.enc
+                <input type="file" accept=".enc,.txt,.json" onchange="importUsersDbEnc(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-8 bg-slate-50/70 flex flex-col justify-between gap-6">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">المستخدمون المحفوظون للدخول السريع</h3>
+            <div id="savedUsersList" class="space-y-2.5 max-h-64 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/80 text-xs text-emerald-900 leading-relaxed">
+            <div class="font-extrabold text-emerald-950 mb-1">قاعدة بيانات موحّدة (users_db.enc + سحابة):</div>
+            يتم حفظ جميع الحسابات وكلمات المرور، <b>رموز التحقق</b>، <b>الصور</b>، <b>سجلات الحضور</b>، <b>الصلاحيات</b>، و<b>سجل الحركات</b> محلياً في <b>users_db.enc</b> ويمكن مزامنتها مع <b>Supabase</b>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== التطبيق الرئيسي ==================== -->
+  <main id="appSection" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 py-3 space-y-3">
+
+    <!-- شريط حالة قاعدة البيانات وأدوات الملفات -->
+    <section class="win-window p-2.5 flex flex-wrap items-center justify-between gap-2 no-print bg-slate-50">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="font-extrabold text-slate-800">users_db.enc:</span>
+        <span id="dbStatusText" class="text-[11px] font-semibold text-slate-600">جاري الفحص...</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="tripleSave(true)" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px]">حفظ (UserDB)</button>
+        <button type="button" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white text-[11px]">حفظ إلى السحابة</button>
+        <button type="button" onclick="loadFromCloudSupabase(true)" class="win-btn bg-indigo-600 hover:bg-indigo-700 text-white text-[11px]">جلب من السحابة</button>
+        <button type="button" onclick="exportUsersDbEncFile()" class="win-btn bg-slate-700 hover:bg-slate-800 text-white text-[11px]">تحميل users_db.enc</button>
+        <label class="win-btn border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] cursor-pointer">
+          استيراد users_db.enc
+          <input type="file" accept=".enc,.txt,.json" onchange="importUsersDbEnc(event)" class="hidden" />
+        </label>
+      </div>
+    </section>
+
+    <!-- ==================== لوحة تحكم الأدمن ==================== -->
+    <section id="adminPanelSection" class="hidden win-window overflow-hidden no-print">
+      <div class="win-titlebar flex-wrap gap-2">
+        <span class="text-xs font-extrabold">لوحة تحكم المدير (ادمين)</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="openPasswordRequestsModal()" class="win-btn bg-orange-500 hover:bg-orange-600 text-white text-[11px] py-0.5 flex items-center gap-1">
+            <span>طلبات كلمة المرور</span>
+            <span id="pendingPwReqBadge" class="px-1.5 py-0 rounded-full bg-white text-orange-700 text-[10px] font-extrabold">0</span>
+          </button>
+          <button type="button" onclick="openAuditLogModal()" class="win-btn bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] py-0.5">سجل الحركات والدخول</button>
+          <button type="button" onclick="openBulkDeleteRecordsModal()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white text-[11px] py-0.5">حذف سجلات موظفين</button>
+          <label class="win-btn bg-teal-600 hover:bg-teal-700 text-white text-[11px] py-0.5 cursor-pointer">
+            استيراد موظفين Excel
+            <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelEmployeesFile(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="openAddEmployeeModal()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] py-0.5">+ إضافة موظف</button>
+        </div>
+      </div>
+
+      <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="bulkSetPermissions(true, null)" class="win-btn bg-blue-100 hover:bg-blue-200 text-blue-900 text-[10px] py-0.5">تفعيل التعديل للجميع</button>
+          <button type="button" onclick="bulkSetPermissions(false, null)" class="win-btn bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] py-0.5">تعطيل التعديل للجميع</button>
+          <button type="button" onclick="bulkSetPermissions(null, true)" class="win-btn bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10px] py-0.5">تفعيل الحذف للجميع</button>
+          <button type="button" onclick="bulkSetPermissions(null, false)" class="win-btn bg-rose-100 hover:bg-rose-200 text-rose-900 text-[10px] py-0.5">تعطيل الحذف للجميع</button>
+        </div>
+        <div class="text-[11px] font-bold text-slate-600">
+          إجمالي الموظفين: <span id="adminUsersCount" class="text-slate-900">0</span>
+        </div>
+      </div>
+
+      <div id="employeeFormDrawer" class="hidden p-3 bg-slate-50 border-b border-slate-200">
+        <form onsubmit="saveEmployeeFromAdmin(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+          <input type="hidden" id="adminEditOriginalId" />
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رقم الهوية</label>
+            <input type="text" id="adminEmpId" required maxlength="9" class="win-input w-full" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">الاسم الكامل</label>
+            <input type="text" id="adminEmpName" required class="win-input w-full" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">المسمى الوظيفي</label>
+            <input type="text" id="adminEmpTitle" class="win-input w-full" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">الوزارة / المقر</label>
+            <input type="text" id="adminEmpMinistry" class="win-input w-full" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">كلمة المرور</label>
+            <input type="text" id="adminEmpPassword" class="win-input w-full" />
+          </div>
+          <div class="flex gap-1">
+            <button type="submit" class="win-btn flex-1 bg-blue-700 hover:bg-blue-800 text-white">حفظ</button>
+            <button type="button" onclick="closeEmployeeFormDrawer()" class="win-btn border-slate-300 bg-slate-200 text-slate-800">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-200 text-slate-800 border-b border-slate-300">
+              <th class="py-1.5 px-2.5 border-l border-slate-300">رقم الهوية</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">الاسم</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">المسمى</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">مكان العمل</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">الحالة</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">الصلاحيات</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">رمز التحقق</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">كلمة المرور</th>
+              <th class="py-1.5 px-2.5 text-center">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="adminEmployeesTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== بطاقة بيانات الموظف ==================== -->
+    <section class="win-window overflow-hidden">
+      <div class="win-titlebar py-1">
+        <span class="text-xs font-bold">بيانات الموظف</span>
+      </div>
+      <div class="p-3 flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">اسم الموظف</label>
+            <input type="text" id="empNameInput" oninput="syncCurrentEmployeeMeta()" class="win-input w-full font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رقم الهوية (9 أرقام)</label>
+            <input type="text" id="empIdInput" readonly class="win-input w-full bg-slate-100 font-bold text-slate-700" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">المسمى الوظيفي</label>
+            <input type="text" id="empJobTitleInput" oninput="syncCurrentEmployeeMeta()" class="win-input w-full font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">اسم الوزارة / مكان العمل</label>
+            <input type="text" id="empMinistryInput" oninput="syncCurrentEmployeeMeta()" class="win-input w-full font-bold" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <div id="photoCropFrame" class="photo-crop-frame">
+            <img id="empPhotoPreview" src="" alt="صورة الموظف" class="hidden" />
+            <div id="photoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-500 text-[10px] font-bold text-center p-1">
+              <span>👤</span>
+              <span>صورة اختيارية</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5 no-print w-32">
+            <label class="win-btn text-center border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-900 text-[10px] cursor-pointer py-1">
+              رفع صورة
+              <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+            </label>
+            <div class="flex justify-between text-[10px] font-bold text-slate-600">
+              <span>التكبير:</span><span id="zoomValueLabel">100%</span>
+            </div>
+            <input type="range" id="photoZoomSlider" min="0.5" max="3" step="0.05" value="1" oninput="onPhotoZoomChange(this.value)" class="w-full" />
+            <div class="flex gap-1">
+              <button type="button" onclick="saveCroppedPhoto()" class="win-btn flex-1 bg-emerald-600 text-white text-[10px] py-0.5">حفظ</button>
+              <button type="button" onclick="clearEmployeePhoto()" class="win-btn bg-rose-100 border-rose-300 text-rose-800 text-[10px] py-0.5">حذف</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== المؤشرات الإحصائية ==================== -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+      <div class="win-window p-2 text-center">
+        <div class="text-[10px] font-bold text-slate-600">أيام الشهر</div>
+        <div id="kpiMonthWorkDays" class="text-xl font-extrabold text-slate-900">0</div>
+      </div>
+      <div class="win-window p-2 text-center bg-blue-50 border-blue-200">
+        <div class="text-[10px] font-bold text-blue-700">المتاحة</div>
+        <div id="kpiAvailableDays" class="text-xl font-extrabold text-blue-800">0</div>
+      </div>
+      <div class="win-window p-2 text-center bg-emerald-50 border-emerald-200">
+        <div class="text-[10px] font-bold text-emerald-700">الحضور</div>
+        <div id="kpiPresentDays" class="text-xl font-extrabold text-emerald-700">0</div>
+      </div>
+      <div class="win-window p-2 text-center bg-rose-50 border-rose-200">
+        <div class="text-[10px] font-bold text-rose-700">الغياب</div>
+        <div id="kpiAbsentDays" class="text-xl font-extrabold text-rose-700">0</div>
+      </div>
+      <div class="win-window p-2 text-center bg-indigo-50 border-indigo-200">
+        <div class="text-[10px] font-bold text-indigo-700">الكلية</div>
+        <div id="kpiTotalLoggedDays" class="text-xl font-extrabold text-indigo-800">0</div>
+      </div>
+      <div class="win-window p-2 text-center bg-amber-50 border-amber-200">
+        <div class="text-[10px] font-bold text-amber-800">المتبقي لـ 16</div>
+        <div id="kpiRemainingTo16" class="text-xl font-extrabold text-amber-600">16</div>
+      </div>
+      <div class="win-window p-2 text-center bg-teal-50 border-teal-200">
+        <div class="text-[10px] font-bold text-teal-800">الهدف (16)</div>
+        <div id="kpiGoalBadge" class="text-xs font-extrabold text-teal-700 mt-1">قيد التحقيق</div>
+      </div>
+      <div class="win-window p-2 text-center bg-emerald-100 border-emerald-300">
+        <div class="text-[10px] font-bold text-emerald-900">الإجمالي (شيكل)</div>
+        <div id="kpiTotalAmount" class="text-xl font-extrabold text-emerald-900">0</div>
+      </div>
+    </section>
+
+    <!-- ==================== نموذج إدخال الحركة اليومية ==================== -->
+    <section class="win-window overflow-hidden no-print">
+      <div class="win-titlebar py-1">
+        <span class="text-xs font-bold">إدخال / تعديل حركة حضور ومواصلات يومية</span>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="exportToExcel()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] py-0.5">تصدير Excel</button>
+          <label class="win-btn bg-blue-600 hover:bg-blue-700 text-white text-[11px] py-0.5 cursor-pointer">
+            استيراد Excel
+            <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+      <form id="attendanceForm" onsubmit="saveAttendanceRecord(event)" class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">التاريخ</label>
+          <input type="date" id="recDate" required onchange="updateDayNameFromDate()" class="win-input w-full font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">اليوم</label>
+          <input type="text" id="recDay" readonly class="win-input w-full bg-slate-100 font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">الحالة</label>
+          <select id="recStatus" class="win-input w-full font-bold">
+            <option value="حضور">حضور</option>
+            <option value="غياب">غياب</option>
+            <option value="إجازة عادية">إجازة عادية</option>
+            <option value="إجازة رسمية">إجازة رسمية</option>
+            <option value="إجازة طارئة">إجازة طارئة</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">ساعة الحضور</label>
+            <input type="time" id="recTime" class="win-input w-full font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">ساعة التأخير</label>
+            <input type="time" id="recLateThreshold" value="09:00" onchange="saveLateThresholdSetting()" class="win-input w-full font-bold" />
+          </div>
+        </div>
+        <div class="combo-dropdown">
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">من</label>
+          <input type="text" id="recFrom" autocomplete="off" onfocus="openComboList('from')" oninput="renderComboList('from', this.value)" class="win-input w-full" />
+          <div id="comboList_from" class="combo-list hidden"></div>
+        </div>
+        <div class="combo-dropdown">
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">إلى</label>
+          <input type="text" id="recTo" autocomplete="off" onfocus="openComboList('to')" oninput="renderComboList('to', this.value)" class="win-input w-full" />
+          <div id="comboList_to" class="combo-list hidden"></div>
+        </div>
+        <div class="combo-dropdown">
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">مكان الدوام</label>
+          <input type="text" id="recWorkPlace" autocomplete="off" onfocus="openComboList('workPlace')" oninput="renderComboList('workPlace', this.value)" class="win-input w-full" />
+          <div id="comboList_workPlace" class="combo-list hidden"></div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">مبلغ الذهاب</label>
+          <input type="number" step="0.01" min="0" id="recGoAmount" value="0" oninput="calcFormRowTotal()" class="win-input w-full font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">مبلغ الإياب</label>
+          <input type="number" step="0.01" min="0" id="recReturnAmount" value="0" oninput="calcFormRowTotal()" class="win-input w-full font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">الإجمالي</label>
+          <input type="text" id="recTotalAmount" readonly value="0" class="win-input w-full bg-emerald-50 border-emerald-300 font-extrabold text-emerald-800" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-0.5">ملاحظات</label>
+          <input type="text" id="recNotes" class="win-input w-full" />
+        </div>
+        <div>
+          <button type="submit" class="win-btn w-full bg-slate-900 hover:bg-slate-800 text-white py-1.5">حفظ السجل</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== جدول سجلات الحضور مع تعدد الأشهر ==================== -->
+    <section class="win-window overflow-hidden">
+      <div class="px-3 py-2 bg-slate-100 border-b border-slate-300 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="text-xs font-extrabold text-slate-900">سجل حركة المواصلات والحضور الشهري</h2>
+          <div class="flex items-center gap-1.5 no-print">
+            <label for="monthFilterSelect" class="text-[11px] font-bold text-slate-700">الشهر:</label>
+            <select id="monthFilterSelect" onchange="onMonthFilterChange(this.value)" class="win-input font-bold py-1"></select>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 no-print">
+          <button type="button" id="btnDeleteSelectedMonth" onclick="confirmDeleteSelectedMonth()" class="win-btn bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 text-[11px] py-1">
+            حذف الشهر
+          </button>
+          <button type="button" id="btnClearRecords" onclick="confirmClearAllRecords()" class="win-btn bg-rose-50 hover:bg-rose-100 border-rose-300 text-rose-800 text-[11px] py-1">
+            مسح سجلات الشهر
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-200 text-slate-800 border-b border-slate-300">
+              <th class="py-1.5 px-2 border-l border-slate-300">م</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">التاريخ</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">اليوم</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الحالة</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">ساعة الحضور</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">من</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">إلى</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الذهاب</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الإياب</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">الإجمالي</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">مكان الدوام</th>
+              <th class="py-1.5 px-2 border-l border-slate-300">ملاحظات</th>
+              <th class="py-1.5 px-2 text-center no-print">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceTableBody" class="divide-y divide-slate-200"></tbody>
+          <tfoot>
+            <tr class="bg-emerald-50 border-t-2 border-emerald-300 font-extrabold text-emerald-950">
+              <td colspan="7" class="py-2 px-3 text-left text-xs">إجمالي المواصلات الكلي:</td>
+              <td id="tableFooterGoSum" class="py-2 px-2 text-emerald-800 border-l border-emerald-200">0</td>
+              <td id="tableFooterReturnSum" class="py-2 px-2 text-emerald-800 border-l border-emerald-200">0</td>
+              <td id="tableFooterTotalSum" class="py-2 px-2 text-sm text-emerald-900 bg-emerald-100 border-l border-emerald-200">0</td>
+              <td colspan="3" class="py-2 px-3 text-[11px] font-bold text-emerald-800">شيكل</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://bcefksemheunazyictgj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_1H7PQc5qx1JGEkB2StY_Lw_iYmo3EDk';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STORAGE_KEYS = { MASTER_DB: 'transport_app_master_db_v4' };
+    const IDB_NAME = 'TransportAppDB_v4';
+    const IDB_PHOTO_STORE = 'photos';
+    const DEFAULT_ADMIN_PASS = 'Adminpass@admin';
+    const AUDIT_MAX_ENTRIES = 1000;
+    const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+    let masterDB = {
+      adminPassword: DEFAULT_ADMIN_PASS,
+      lateThreshold: '09:00',
+      users: [],
+      records: {},
+      photos: {},
+      dropdowns: { from: [], to: [], workPlace: [] },
+      savedUsers: [],
+      auditLogs: [],
+      passwordRequests: []
+    };
+
+    let serverApiAvailable = false;
+    let loginUnlocked = false;
+    let currentUser = null;
+    let isAdminSession = false;
+    let selectedMonthKey = getCurrentMonthKey();
+    let pendingExcelWorkbook = null;
+    let pendingExcelRows = [];
+    let pendingExcelEmployees = [];
+
+    // توليد رمز تحقق من 6 خانات (حروف إنجليزية كبيرة وأرقام واضحة)
+    function generateRecoveryCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function showRecoveryCodeAlert(code) {
+      document.getElementById('recoveryCodeAlertValue').textContent = code;
+      const m = document.getElementById('recoveryCodeAlertModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeRecoveryCodeAlertModal() {
+      const m = document.getElementById('recoveryCodeAlertModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function copyRecoveryCodeAlert() {
+      const code = document.getElementById('recoveryCodeAlertValue').textContent.trim();
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('تم نسخ رمز التحقق', 'success'); } catch {}
+      ta.remove();
+    }
+
+    function normalizeHHMM(val) {
+      if (!val || typeof val !== 'string') return '';
+      const m = val.trim().match(/^(\d{1,2}):(\d{2})/);
+      if (!m) return val.trim();
+      const h = String(Math.min(23, Math.max(0, Number(m[1])))).padStart(2, '0');
+      const min = String(Math.min(59, Math.max(0, Number(m[2])))).padStart(2, '0');
+      return `${h}:${min}`;
+    }
+
+    function normalizeStatus(status) {
+      if (status === 'إجازة') return 'إجازة عادية';
+      return status || 'حضور';
+    }
+
+    function timeToSeconds(timeStr) {
+      const norm = normalizeHHMM(timeStr);
+      if (!norm || !norm.includes(':')) return null;
+      const [h, m] = norm.split(':').map(Number);
+      if ([h, m].some(isNaN)) return null;
+      return h * 3600 + m * 60;
+    }
+
+    function getLateThresholdSeconds() {
+      const inputVal = normalizeHHMM(document.getElementById('recLateThreshold')?.value || masterDB.lateThreshold || '09:00');
+      const sec = timeToSeconds(inputVal);
+      return sec === null ? (9 * 3600) : sec;
+    }
+
+    function saveLateThresholdSetting() {
+      const val = normalizeHHMM(document.getElementById('recLateThreshold').value || '09:00');
+      document.getElementById('recLateThreshold').value = val;
+      masterDB.lateThreshold = val;
+      appendAuditLog('ACTIVITY', 'تحديث حد التأخير', 'نجاح', `تعيين ساعة التأخير إلى ${val}`);
+      tripleSave(false);
+      renderAttendanceTable();
+    }
+
+    function isLateArrival(timeStr, recordThreshold) {
+      const arrivalSec = timeToSeconds(timeStr);
+      if (arrivalSec === null) return false;
+      const thresholdSec = recordThreshold ? (timeToSeconds(recordThreshold) ?? getLateThresholdSeconds()) : getLateThresholdSeconds();
+      return arrivalSec > thresholdSec;
+    }
+
+    function getActorLabel() {
+      if (isAdminSession) return `ادمين (${currentUser?.id || 'admin'})`;
+      return currentUser ? `${currentUser.id} - ${currentUser.name || ''}`.trim() : 'زائر';
+    }
+
+    function appendAuditLog(type, action, status, details = '') {
+      if (!Array.isArray(masterDB.auditLogs)) masterDB.auditLogs = [];
+      masterDB.auditLogs.unshift({
+        time: new Date().toISOString().replace('T', ' ').slice(0, 19),
+        type,
+        actor: getActorLabel(),
+        action,
+        status,
+        details
+      });
+      if (masterDB.auditLogs.length > AUDIT_MAX_ENTRIES) {
+        masterDB.auditLogs = masterDB.auditLogs.slice(0, AUDIT_MAX_ENTRIES);
+      }
+    }
+
+    function canCurrentUserEdit() {
+      if (isAdminSession) return true;
+      return currentUser ? currentUser.canEdit !== false : false;
+    }
+
+    function canCurrentUserDelete() {
+      if (isAdminSession) return true;
+      return currentUser ? currentUser.canDelete !== false : false;
+    }
+
+    function setLoginFormDisabled(disabled, statusMsg = '') {
+      loginUnlocked = !disabled;
+      ['loginUsername', 'loginPassword', 'rememberUserCheck', 'btnLoginSubmit'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+      });
+      const st = document.getElementById('loginGateStatus');
+      if (st) {
+        if (statusMsg) st.textContent = statusMsg;
+        st.className = disabled
+          ? 'text-xs text-amber-700 font-bold mb-5'
+          : 'text-xs text-emerald-700 font-bold mb-5';
+      }
+    }
+
+    async function fetchDbAndUnlockLogin() {
+      const btn = document.getElementById('btnFetchAndUnlockLogin');
+      if (btn) btn.disabled = true;
+      setLoginFormDisabled(true, 'جاري جلب البيانات من قاعدة البيانات والسحابة...');
+      await loadLocalOrApiDB();
+      await loadFromCloudSupabase(false);
+      renderSavedUsersList();
+      setLoginFormDisabled(false, 'تمت المزامنة — شاشة الدخول جاهزة للاستخدام.');
+      if (btn) btn.disabled = false;
+      showToast('تم جلب البيانات وفتح شاشة الدخول', 'success');
+    }
+
+    // نافذة تغيير / استعادة كلمة المرور
+    function openPasswordModal(tab = 'change') {
+      const prefillId = document.getElementById('loginUsername')?.value.trim() || '';
+      if (/^\d{9}$/.test(prefillId)) {
+        document.getElementById('pwChangeEmpId').value = prefillId;
+        document.getElementById('pwForgotEmpId').value = prefillId;
+      }
+      document.getElementById('pwChangeOld').value = '';
+      document.getElementById('pwChangeNew').value = '';
+      document.getElementById('pwForgotCode').value = '';
+      document.getElementById('pwForgotNew').value = '';
+      document.getElementById('pwForgotNote').value = '';
+      setPwMsg('pwChangeMsg', '', false);
+      setPwMsg('pwForgotMsg', '', false);
+      switchPasswordTab(tab);
+      const m = document.getElementById('passwordModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closePasswordModal() {
+      const m = document.getElementById('passwordModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function switchPasswordTab(tab) {
+      const isChange = tab === 'change';
+      document.getElementById('pwChangeForm').classList.toggle('hidden', !isChange);
+      document.getElementById('pwForgotPane').classList.toggle('hidden', isChange);
+      document.getElementById('pwTabChangeBtn').className = isChange
+        ? 'win-btn bg-blue-700 text-white text-[11px] py-1'
+        : 'win-btn bg-transparent text-slate-700 text-[11px] py-1';
+      document.getElementById('pwTabForgotBtn').className = !isChange
+        ? 'win-btn bg-blue-700 text-white text-[11px] py-1'
+        : 'win-btn bg-transparent text-slate-700 text-[11px] py-1';
+    }
+    function setPwMsg(id, text, isErr = true) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!text) { el.classList.add('hidden'); return; }
+      el.textContent = text;
+      el.className = `text-[11px] font-bold ${isErr ? 'text-rose-700' : 'text-emerald-700'}`;
+      el.classList.remove('hidden');
+    }
+    async function handleEmployeeChangePassword(e) {
+      e.preventDefault();
+      const empId = document.getElementById('pwChangeEmpId').value.trim();
+      const oldPass = document.getElementById('pwChangeOld').value;
+      const newPass = document.getElementById('pwChangeNew').value;
+      if (!/^\d{9}$/.test(empId)) { setPwMsg('pwChangeMsg', 'رقم الهوية يجب أن يكون 9 أرقام'); return; }
+      const emp = masterDB.users.find(u => u.id === empId);
+      if (!emp) { setPwMsg('pwChangeMsg', 'رقم الهوية غير مدرج في النظام'); return; }
+      if ((emp.password || '') !== '' && oldPass !== emp.password) {
+        appendAuditLog('ACTIVITY', 'فشل تغيير كلمة المرور', 'مرفوض', `${empId}: كلمة قديمة خاطئة`);
+        await tripleSave(false);
+        setPwMsg('pwChangeMsg', 'كلمة المرور القديمة غير صحيحة');
+        return;
+      }
+      emp.password = newPass;
+      appendAuditLog('ACTIVITY', 'تغيير كلمة المرور', 'نجاح', `${empId} - ${emp.name || ''}`);
+      await tripleSave(true);
+      setPwMsg('pwChangeMsg', 'تم تغيير كلمة المرور وحفظها بنجاح', false);
+      setTimeout(() => closePasswordModal(), 900);
+    }
+    async function handleResetPasswordWithCode() {
+      const empId = document.getElementById('pwForgotEmpId').value.trim();
+      const code = document.getElementById('pwForgotCode').value.trim().toUpperCase();
+      const newPass = document.getElementById('pwForgotNew').value;
+      if (!/^\d{9}$/.test(empId)) { setPwMsg('pwForgotMsg', 'أدخل رقم هوية صحيح من 9 أرقام'); return; }
+      const emp = masterDB.users.find(u => u.id === empId);
+      if (!emp) { setPwMsg('pwForgotMsg', 'رقم الهوية غير مدرج في النظام'); return; }
+      if (!code || !emp.recoveryCode || code !== String(emp.recoveryCode).toUpperCase()) {
+        appendAuditLog('ACTIVITY', 'استعادة كلمة المرور برمز', 'مرفوض', `${empId}: رمز تحقق غير مطابق`);
+        await tripleSave(false);
+        setPwMsg('pwForgotMsg', 'رمز التحقق غير صحيح — يمكنك إرسال طلب للأدمن');
+        return;
+      }
+      if (!newPass) { setPwMsg('pwForgotMsg', 'أدخل كلمة المرور الجديدة'); return; }
+      emp.password = newPass;
+      appendAuditLog('ACTIVITY', 'استعادة كلمة المرور برمز', 'نجاح', `${empId} - ${emp.name || ''}`);
+      await tripleSave(true);
+      setPwMsg('pwForgotMsg', 'تم تعيين كلمة المرور الجديدة بنجاح', false);
+      setTimeout(() => closePasswordModal(), 900);
+    }
+    async function handleSubmitPasswordResetRequest() {
+      const empId = document.getElementById('pwForgotEmpId').value.trim();
+      const note = document.getElementById('pwForgotNote').value.trim();
+      if (!/^\d{9}$/.test(empId)) { setPwMsg('pwForgotMsg', 'أدخل رقم هوية صحيح من 9 أرقام'); return; }
+      const emp = masterDB.users.find(u => u.id === empId);
+      if (!emp) { setPwMsg('pwForgotMsg', 'رقم الهوية غير مدرج في النظام'); return; }
+      if (!Array.isArray(masterDB.passwordRequests)) masterDB.passwordRequests = [];
+      masterDB.passwordRequests.unshift({
+        id: 'PR_' + Date.now(),
+        empId,
+        empName: emp.name || '',
+        note: note || 'طلب إعادة تعيين كلمة المرور',
+        status: 'معلق',
+        createdAt: new Date().toISOString().replace('T', ' ').slice(0, 19)
+      });
+      appendAuditLog('ACTIVITY', 'طلب إعادة تعيين كلمة المرور', 'نجاح', `${empId} - ${emp.name || ''}`);
+      await tripleSave(true);
+      updatePendingPwReqBadge();
+      setPwMsg('pwForgotMsg', 'تم إرسال الطلب إلى الأدمن بنجاح', false);
+    }
+
+    // إدارة طلبات كلمة المرور للأدمن
+    function updatePendingPwReqBadge() {
+      const cnt = (masterDB.passwordRequests || []).filter(r => r.status === 'معلق').length;
+      const b = document.getElementById('pendingPwReqBadge');
+      if (b) b.textContent = String(cnt);
+    }
+    function openPasswordRequestsModal() {
+      renderPasswordRequestsTable();
+      const m = document.getElementById('passwordRequestsModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closePasswordRequestsModal() {
+      const m = document.getElementById('passwordRequestsModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function renderPasswordRequestsTable() {
+      const tbody = document.getElementById('passwordRequestsTableBody');
+      const reqs = masterDB.passwordRequests || [];
+      updatePendingPwReqBadge();
+      tbody.innerHTML = reqs.length ? reqs.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 px-2 border-l border-slate-200 whitespace-nowrap">${r.createdAt || ''}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200 font-bold">${r.empId}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${r.empName || '-'}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${r.note || '-'}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200 font-bold ${r.status === 'مقبول' ? 'text-emerald-700' : r.status === 'مرفوض' ? 'text-rose-700' : 'text-amber-700'}">${r.status}</td>
+          <td class="py-1.5 px-2 text-center">
+            <div class="flex justify-center gap-1">
+              <button type="button" onclick="approvePasswordRequest('${r.id}')" class="win-btn bg-emerald-600 text-white text-[10px] py-0.5 px-1.5">قبول</button>
+              <button type="button" onclick="rejectPasswordRequest('${r.id}')" class="win-btn bg-rose-600 text-white text-[10px] py-0.5 px-1.5">رفض</button>
+            </div>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">لا توجد طلبات</td></tr>`;
+    }
+    function approvePasswordRequest(reqId) {
+      const req = (masterDB.passwordRequests || []).find(r => r.id === reqId); if (!req) return;
+      const emp = masterDB.users.find(u => u.id === req.empId);
+      openConfirmModal('قبول طلب كلمة المرور', `تصفير كلمة المرور للموظف (${req.empId}) وتوليد رمز تحقق جديد؟`, async () => {
+        req.status = 'مقبول';
+        if (emp) {
+          emp.password = '';
+          emp.recoveryCode = generateRecoveryCode();
+          showRecoveryCodeAlert(emp.recoveryCode);
+        }
+        appendAuditLog('ACTIVITY', 'قبول طلب كلمة المرور', 'نجاح', req.empId);
+        await tripleSave(true);
+        renderPasswordRequestsTable();
+        renderAdminPanel();
+      }, { requireAdminPass: true });
+    }
+    function rejectPasswordRequest(reqId) {
+      const req = (masterDB.passwordRequests || []).find(r => r.id === reqId); if (!req) return;
+      openConfirmModal('رفض طلب كلمة المرور', `رفض الطلب المقدم من (${req.empId})؟`, async () => {
+        req.status = 'مرفوض';
+        appendAuditLog('ACTIVITY', 'رفض طلب كلمة المرور', 'نجاح', req.empId);
+        await tripleSave(true);
+        renderPasswordRequestsTable();
+      }, { requireAdminPass: true });
+    }
+
+    function getStatusBadgeClass(status) {
+      const st = normalizeStatus(status);
+      if (st === 'حضور') return 'bg-emerald-100 text-emerald-800';
+      if (st === 'غياب') return 'bg-rose-100 text-rose-800';
+      if (st === 'إجازة عادية') return 'bg-orange-100 text-orange-800';
+      if (st === 'إجازة طارئة') return 'bg-orange-500 text-white';
+      if (st === 'إجازة رسمية') return 'bg-sky-100 text-sky-800';
+      return 'bg-slate-100 text-slate-800';
+    }
+
+    function getStatusExcelStyle(status) {
+      const st = normalizeStatus(status);
+      if (st === 'حضور') return { fg: 'FFD1FAE5', font: 'FF065F46' };
+      if (st === 'غياب') return { fg: 'FFFFE4E6', font: 'FF9F1239' };
+      if (st === 'إجازة عادية') return { fg: 'FFFFEDD5', font: 'FF9A3412' };
+      if (st === 'إجازة طارئة') return { fg: 'FFF97316', font: 'FFFFFFFF' };
+      if (st === 'إجازة رسمية') return { fg: 'FFE0F2FE', font: 'FF075985' };
+      return { fg: 'FFFEF3C7', font: 'FF92400E' };
+    }
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatMonthKeyArabic(key) {
+      if (key === 'ALL') return 'جميع الأشهر';
+      const [y, m] = key.split('-').map(Number);
+      return `${ARABIC_MONTHS[m - 1] || ''} ${y}`;
+    }
+
+    function getFilteredRecords(empId) {
+      const all = getEmployeeRecords(empId);
+      if (!selectedMonthKey || selectedMonthKey === 'ALL') return all;
+      return all.filter(r => (r.date || '').startsWith(selectedMonthKey));
+    }
+
+    function populateMonthFilter() {
+      const sel = document.getElementById('monthFilterSelect');
+      if (!sel) return;
+      const months = new Set([getCurrentMonthKey()]);
+      if (currentUser) {
+        getEmployeeRecords(currentUser.id).forEach(r => {
+          if (r.date && /^\d{4}-\d{2}/.test(r.date)) months.add(r.date.slice(0, 7));
+        });
+      }
+      const sorted = Array.from(months).sort((a, b) => b.localeCompare(a));
+      if (selectedMonthKey !== 'ALL' && !months.has(selectedMonthKey)) {
+        selectedMonthKey = sorted[0] || getCurrentMonthKey();
+      }
+      sel.innerHTML = sorted.map(k => `<option value="${k}">${formatMonthKeyArabic(k)}</option>`).join('') +
+        `<option value="ALL">الكل (جميع الأشهر)</option>`;
+      sel.value = selectedMonthKey;
+      updateHeaderMonthTitle();
+    }
+
+    function onMonthFilterChange(val) {
+      selectedMonthKey = val || getCurrentMonthKey();
+      updateHeaderMonthTitle();
+      renderAttendanceTable();
+      recalculateKPIs();
+    }
+
+    function initDraggableWindows() {
+      let activeDrag = null;
+      document.querySelectorAll('.win-draggable').forEach(win => {
+        const bar = win.querySelector('.win-titlebar');
+        if (!bar) return;
+        bar.addEventListener('mousedown', (e) => {
+          if (e.target.closest('button')) return;
+          const rect = win.getBoundingClientRect();
+          win.style.position = 'fixed';
+          win.style.left = `${rect.left}px`;
+          win.style.top = `${rect.top}px`;
+          win.style.margin = '0';
+          activeDrag = { win, dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+        });
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!activeDrag) return;
+        const maxX = Math.max(0, window.innerWidth - activeDrag.win.offsetWidth);
+        const maxY = Math.max(0, window.innerHeight - activeDrag.win.offsetHeight);
+        const x = Math.min(maxX, Math.max(0, e.clientX - activeDrag.dx));
+        const y = Math.min(maxY, Math.max(0, e.clientY - activeDrag.dy));
+        activeDrag.win.style.left = `${x}px`;
+        activeDrag.win.style.top = `${y}px`;
+      });
+      window.addEventListener('mouseup', () => { activeDrag = null; });
+    }
+
+    const photoState = { rawSrc: '', zoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0 };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeaderMonthTitle();
+      initDefaultDate();
+      initPhotoDragListeners();
+      initDraggableWindows();
+      setLoginFormDisabled(true);
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.combo-dropdown')) closeAllComboLists();
+      });
+      window.addEventListener('beforeunload', () => {
+        saveMasterDBToLocalStorage();
+      });
+      runStartupBootSequence();
+    });
+
+    function setSplashProgress(percent, statusMsg, pathLabel) {
+      const bar = document.getElementById('splashProgressBar');
+      const pct = document.getElementById('splashPercentText');
+      const st = document.getElementById('splashStatusText');
+      const pl = document.getElementById('splashPathLabel');
+      if (bar) bar.style.width = `${Math.min(100, Math.max(1, percent))}%`;
+      if (pct) pct.textContent = `${Math.round(percent)}%`;
+      if (st && statusMsg) st.textContent = statusMsg;
+      if (pl && pathLabel) pl.textContent = pathLabel;
+    }
+
+    async function loadLocalOrApiDB() {
+      let loadedFromServer = false;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 900);
+        const res = await fetch('/api/db', { method: 'GET', cache: 'no-store', signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          serverApiAvailable = true;
+          const text = await res.text();
+          if (text && text.trim()) {
+            const parsed = parseEncOrJson(text);
+            if (parsed) { mergeIntoMasterDB(parsed); loadedFromServer = true; }
+          }
+        } else if (res.status === 404) { serverApiAvailable = true; }
+      } catch { serverApiAvailable = false; }
+
+      if (!loadedFromServer) loadMasterDBFromLocalStorage();
+      else saveMasterDBToLocalStorage();
+      if (!masterDB.adminPassword) masterDB.adminPassword = DEFAULT_ADMIN_PASS;
+      if (masterDB.lateThreshold && document.getElementById('recLateThreshold')) {
+        document.getElementById('recLateThreshold').value = normalizeHHMM(masterDB.lateThreshold);
+      }
+      updateDbConnectionBadge();
+    }
+
+    async function runStartupBootSequence() {
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+      setSplashProgress(15, 'جاري تهيئة النظام...');
+      await sleep(80);
+      await loadLocalOrApiDB();
+      setSplashProgress(70, 'تحميل البيانات المحلية...');
+      await sleep(80);
+      renderSavedUsersList();
+      updatePendingPwReqBadge();
+      setSplashProgress(100, 'جاهز!');
+      await sleep(180);
+      document.getElementById('splashLoader').classList.add('fade-out');
+    }
+
+    function setCloudBadge(text, cls = 'bg-slate-800 border-slate-600 text-sky-300') {
+      const el = document.getElementById('cloudStatusBadge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}`;
+    }
+
+    async function saveToCloudSupabase(showFeedback = false) {
+      try {
+        setCloudBadge('السحابة: جاري الحفظ...', 'bg-amber-950/60 border-amber-500/70 text-amber-300');
+        const payload = {
+          id: 'main_db',
+          data: masterDB,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await supabase
+          .from('app_state')
+          .upsert(payload, { onConflict: 'id' });
+        if (error) {
+          setCloudBadge('السحابة: خطأ', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
+          if (showFeedback) showToast('فشل الحفظ السحابي: ' + error.message, 'error');
+          return false;
+        }
+        setCloudBadge('السحابة: متزامن', 'bg-emerald-950/60 border-emerald-500/70 text-emerald-300');
+        if (showFeedback) showToast('تم الحفظ إلى السحابة (Supabase) بنجاح', 'success');
+        return true;
+      } catch {
+        setCloudBadge('السحابة: غير متصل', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
+        if (showFeedback) showToast('تعذر الاتصال بالسحابة', 'error');
+        return false;
+      }
+    }
+
+    async function loadFromCloudSupabase(showFeedback = false) {
+      try {
+        setCloudBadge('السحابة: جاري الجلب...', 'bg-amber-950/60 border-amber-500/70 text-amber-300');
+        const { data, error } = await supabase
+          .from('app_state')
+          .select('data, updated_at')
+          .eq('id', 'main_db')
+          .maybeSingle();
+        if (error) {
+          setCloudBadge('السحابة: خطأ', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
+          if (showFeedback) showToast('فشل الجلب من السحابة: ' + error.message, 'error');
+          return false;
+        }
+        if (!data || !data.data) {
+          setCloudBadge('السحابة: فارغة', 'bg-slate-800 border-slate-600 text-slate-300');
+          if (showFeedback) showToast('لا توجد نسخة محفوظة في السحابة بعد', 'warning');
+          return false;
+        }
+        mergeIntoMasterDB(data.data);
+        saveMasterDBToLocalStorage();
+        if (masterDB.lateThreshold && document.getElementById('recLateThreshold')) {
+          document.getElementById('recLateThreshold').value = normalizeHHMM(masterDB.lateThreshold);
+        }
+        renderSavedUsersList();
+        updatePendingPwReqBadge();
+        if (isAdminSession) renderAdminPanel();
+        if (currentUser) {
+          const updated = masterDB.users.find(u => u.id === currentUser.id);
+          if (updated) currentUser = updated;
+          await loadEmployeeIntoUI(currentUser);
+        }
+        setCloudBadge('السحابة: متزامن', 'bg-emerald-950/60 border-emerald-500/70 text-emerald-300');
+        if (showFeedback) showToast('تم جلب البيانات من السحابة بنجاح', 'success');
+        return true;
+      } catch {
+        setCloudBadge('السحابة: غير متصل', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
+        if (showFeedback) showToast('تعذر الجلب من السحابة', 'error');
+        return false;
+      }
+    }
+
+    async function tripleSave(showFeedback = false) {
+      saveMasterDBToLocalStorage();
+      const encoded = encodeEncPayload({ ...masterDB, updatedAt: new Date().toISOString() });
+      let encSaved = false;
+      if (serverApiAvailable) {
+        try {
+          const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: encoded });
+          encSaved = res.ok;
+        } catch {}
+      }
+      const cloudSaved = await saveToCloudSupabase(false);
+      if (showFeedback) {
+        if (encSaved && cloudSaved) showToast('تم الحفظ الثلاثي (محلي + UserDB + سحابة)', 'success');
+        else if (cloudSaved) showToast('تم الحفظ محلياً وفي السحابة', 'success');
+        else showToast('تم الحفظ محلياً (UserDB) بنجاح', 'success');
+      }
+      return true;
+    }
+
+    function updateDbConnectionBadge() {
+      const badge = document.getElementById('dbConnectionBadge');
+      const statusText = document.getElementById('dbStatusText');
+      if (serverApiAvailable) {
+        badge.textContent = 'متصل بـ users_db.enc';
+        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/70 text-emerald-300 text-[10px] font-bold';
+        statusText.textContent = 'الحفظ الثلاثي مفعل داخل users_db.enc وSupabase';
+      } else {
+        badge.textContent = 'تخزين محلي احتياطي';
+        badge.className = 'px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-500/70 text-amber-300 text-[10px] font-bold';
+        statusText.textContent = 'يعمل بالتخزين المحلي (localStorage + IndexedDB) مع مزامنة السحابة';
+      }
+    }
+
+    function updateHeaderMonthTitle() {
+      document.getElementById('pageMainTitle').textContent =
+        `كشف حركة مواصلات الموظف الشهرية لشهر ${formatMonthKeyArabic(selectedMonthKey || getCurrentMonthKey())}`;
+    }
+
+    function initDefaultDate() {
+      document.getElementById('recDate').value = new Date().toISOString().split('T')[0];
+      updateDayNameFromDate();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = { success: 'bg-emerald-700 text-white', error: 'bg-rose-700 text-white', warning: 'bg-amber-600 text-white', info: 'bg-slate-800 text-white' };
+      const el = document.createElement('div');
+      el.className = `px-3 py-2 rounded shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3000);
+    }
+
+    function openConfirmModal(title, message, onConfirm, options = {}) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const passBox = document.getElementById('confirmAdminPassBox');
+      const passInput = document.getElementById('confirmAdminPassInput');
+      passInput.value = '';
+      passBox.classList.toggle('hidden', !options.requireAdminPass);
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const cleanup = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); okBtn.onclick = null; cancelBtn.onclick = null; };
+      okBtn.onclick = () => {
+        if (options.requireAdminPass) {
+          const expected = masterDB.adminPassword || DEFAULT_ADMIN_PASS;
+          if (passInput.value !== expected) {
+            showToast('كلمة مرور الأدمن غير صحيحة', 'error');
+            return;
+          }
+        }
+        cleanup();
+        onConfirm();
+      };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function previewRecordModal(date) {
+      if (!currentUser) return;
+      const rec = getEmployeeRecords(currentUser.id).find(r => r.date === date);
+      if (!rec) return;
+      const st = normalizeStatus(rec.status);
+      const go = parseFloat(rec.goAmount) || 0, ret = parseFloat(rec.returnAmount) || 0, tot = go + ret;
+      const normTime = normalizeHHMM(rec.time);
+      const lateHtml = (st === 'حضور' && isLateArrival(normTime, rec.lateThreshold))
+        ? `<span class="text-rose-600 font-extrabold mr-1.5">تأخير صباحي</span>` : '';
+      const timeDisplay = normTime ? `${normTime} ${lateHtml}` : '-';
+      const item = (label, val, hi = false) => `<div class="p-2 rounded border ${hi ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-300'}"><div class="text-[10px] font-bold text-slate-500">${label}</div><div class="font-extrabold ${hi ? 'text-emerald-800' : 'text-slate-900'}">${val || '-'}</div></div>`;
+      document.getElementById('previewModalContent').innerHTML =
+        `<div class="col-span-2 p-2 rounded border border-blue-200 bg-blue-50 flex items-center justify-between text-[11px] font-bold text-blue-900">
+          <span>الموظف: ${currentUser.name || currentUser.id}</span>
+          <span>الهوية: ${currentUser.id}</span>
+        </div>` +
+        item('التاريخ', rec.date) + item('اليوم', rec.day) +
+        item('الحالة', st) + item('ساعة الحضور', timeDisplay) +
+        item('مكان الدوام', rec.workPlace) + item('من', rec.fromPlace) +
+        item('إلى', rec.toPlace) + item('الذهاب', `${go} شيكل`) +
+        item('الإياب', `${ret} شيكل`) + item('الإجمالي', `${tot} شيكل`, true) +
+        `<div class="col-span-2">${item('ملاحظات', rec.notes)}</div>`;
+      const m = document.getElementById('previewModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function printSingleDayPreview() {
+      document.body.classList.add('print-single-day');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-single-day'), 300);
+    }
+
+    function closePreviewModal() {
+      const m = document.getElementById('previewModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function openAppIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_PHOTO_STORE)) req.result.createObjectStore(IDB_PHOTO_STORE); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function savePhotoToIDB(empId, dataUrl) {
+      try { const db = await openAppIDB(); return new Promise(r => { const tx = db.transaction(IDB_PHOTO_STORE, 'readwrite'); tx.objectStore(IDB_PHOTO_STORE).put(dataUrl, empId); tx.oncomplete = () => r(true); tx.onerror = () => r(false); }); } catch { return false; }
+    }
+    async function getPhotoFromIDB(empId) {
+      try { const db = await openAppIDB(); return new Promise(r => { const tx = db.transaction(IDB_PHOTO_STORE, 'readonly'); const req = tx.objectStore(IDB_PHOTO_STORE).get(empId); req.onsuccess = () => r(req.result || ''); req.onerror = () => r(''); }); } catch { return ''; }
+    }
+    async function deletePhotoFromIDB(empId) {
+      try { const db = await openAppIDB(); db.transaction(IDB_PHOTO_STORE, 'readwrite').objectStore(IDB_PHOTO_STORE).delete(empId); } catch {}
+    }
+
+    function encodeEncPayload(obj) {
+      const utf8Bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = ''; utf8Bytes.forEach(b => bin += String.fromCharCode(b));
+      return 'ENC1:' + btoa(bin);
+    }
+    function parseEncOrJson(text) {
+      try {
+        const t = String(text || '').trim();
+        if (!t) return null;
+        if (t.startsWith('{')) return JSON.parse(t);
+        const bin = atob(t.replace(/^ENC1:/, ''));
+        return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+      } catch { return null; }
+    }
+    function mergeIntoMasterDB(data) {
+      if (!data || typeof data !== 'object') return;
+      if (typeof data.adminPassword === 'string' && data.adminPassword) masterDB.adminPassword = data.adminPassword;
+      if (typeof data.lateThreshold === 'string' && data.lateThreshold) masterDB.lateThreshold = normalizeHHMM(data.lateThreshold);
+      if (Array.isArray(data.users)) {
+        masterDB.users = data.users.map(u => ({
+          ...u,
+          canEdit: u.canEdit !== false,
+          canDelete: u.canDelete !== false,
+          recoveryCode: u.recoveryCode || ''
+        }));
+      }
+      if (data.records && typeof data.records === 'object') {
+        const cleaned = {};
+        Object.keys(data.records).forEach(k => {
+          cleaned[k] = (Array.isArray(data.records[k]) ? data.records[k] : []).map(r => ({
+            ...r,
+            time: normalizeHHMM(r.time),
+            lateThreshold: r.lateThreshold ? normalizeHHMM(r.lateThreshold) : ''
+          }));
+        });
+        masterDB.records = cleaned;
+      }
+      if (data.photos && typeof data.photos === 'object') masterDB.photos = data.photos;
+      if (data.dropdowns && typeof data.dropdowns === 'object') {
+        masterDB.dropdowns = {
+          from: Array.isArray(data.dropdowns.from) ? data.dropdowns.from : [],
+          to: Array.isArray(data.dropdowns.to) ? data.dropdowns.to : [],
+          workPlace: Array.isArray(data.dropdowns.workPlace) ? data.dropdowns.workPlace : []
+        };
+      }
+      if (Array.isArray(data.savedUsers)) masterDB.savedUsers = data.savedUsers.map(u => typeof u === 'string' ? { id: u, name: '' } : u);
+      if (Array.isArray(data.auditLogs)) masterDB.auditLogs = data.auditLogs.slice(0, AUDIT_MAX_ENTRIES);
+      if (Array.isArray(data.passwordRequests)) masterDB.passwordRequests = data.passwordRequests;
+    }
+    function loadMasterDBFromLocalStorage() {
+      try { const raw = localStorage.getItem(STORAGE_KEYS.MASTER_DB); if (raw) mergeIntoMasterDB(JSON.parse(raw)); } catch {}
+    }
+    function saveMasterDBToLocalStorage() {
+      try { localStorage.setItem(STORAGE_KEYS.MASTER_DB, JSON.stringify(masterDB)); } catch {}
+    }
+    async function saveMasterDatabase(showFeedback = false) {
+      return tripleSave(showFeedback);
+    }
+    function exportUsersDbEncFile() {
+      const encoded = encodeEncPayload({ ...masterDB, exportedAt: new Date().toISOString() });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([encoded], { type: 'application/octet-stream' }));
+      a.download = 'users_db.enc'; a.click(); URL.revokeObjectURL(a.href);
+      appendAuditLog('ACTIVITY', 'تصدير قاعدة البيانات', 'نجاح', 'تحميل users_db.enc');
+      tripleSave(false);
+      showToast('تم تحميل users_db.enc', 'success');
+    }
+    function importUsersDbEnc(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const parsed = parseEncOrJson(String(e.target.result || ''));
+        if (!parsed) { showToast('تعذر قراءة الملف', 'error'); return; }
+        mergeIntoMasterDB(parsed);
+        appendAuditLog('ACTIVITY', 'استيراد قاعدة البيانات', 'نجاح', file.name);
+        await tripleSave(false);
+        renderSavedUsersList();
+        updatePendingPwReqBadge();
+        setLoginFormDisabled(false, 'تم استيراد قاعدة البيانات — شاشة الدخول جاهزة.');
+        if (isAdminSession) renderAdminPanel();
+        if (currentUser) { const updated = masterDB.users.find(u => u.id === currentUser.id); if (updated) currentUser = updated; loadEmployeeIntoUI(currentUser); }
+        showToast('تم استيراد قاعدة البيانات بنجاح', 'success');
+      };
+      reader.readAsText(file); event.target.value = '';
+    }
+
+    function upsertSavedUserEntry(id, name = '') {
+      const existing = masterDB.savedUsers.find(x => x.id === id);
+      if (existing) { if (name) existing.name = name; } else masterDB.savedUsers.unshift({ id, name: name || '' });
+    }
+    function renderSavedUsersList() {
+      const container = document.getElementById('savedUsersList');
+      if (!masterDB.savedUsers.length) { container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-white rounded-xl border border-dashed border-slate-300">لا يوجد مستخدمون محفوظون</div>`; return; }
+      container.innerHTML = masterDB.savedUsers.map(u => {
+        const isAdmin = (u.id === 'ادمين' || u.id === 'admin');
+        const emp = masterDB.users.find(x => x.id === u.id);
+        const empName = (emp && emp.name) || u.name || '';
+        const icon = isAdmin ? '👑' : '🆔';
+        const label = isAdmin ? 'ادمين (لوحة التحكم)' : (empName ? `${u.id} — ${empName}` : u.id);
+        return `<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-blue-300 transition">
+          <button type="button" onclick="fillLoginUser('${u.id}')" class="flex-1 flex items-center gap-2 text-right text-xs font-extrabold text-slate-800 truncate">
+            <span class="text-base leading-none shrink-0">${icon}</span>
+            <span class="truncate">${label}</span>
+          </button>
+          <button type="button" onclick="removeSavedUser('${u.id}')" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0 transition">×</button>
+        </div>`;
+      }).join('');
+    }
+    function fillLoginUser(u) {
+      if (!loginUnlocked) { showToast('اضغط «جلب البيانات وفتح الدخول» أولاً', 'warning'); return; }
+      document.getElementById('loginUsername').value = u;
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginWarning').classList.add('hidden');
+      document.getElementById('loginPassword').focus();
+    }
+    function removeSavedUser(u) { masterDB.savedUsers = masterDB.savedUsers.filter(x => x.id !== u); tripleSave(false); renderSavedUsersList(); }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      if (!loginUnlocked) { showToast('يرجى جلب البيانات أولاً', 'warning'); return; }
+      const rawUser = document.getElementById('loginUsername').value.trim();
+      const pass = document.getElementById('loginPassword').value;
+      const remember = document.getElementById('rememberUserCheck').checked;
+      const warningEl = document.getElementById('loginWarning');
+      warningEl.classList.add('hidden');
+      if (!rawUser) { warningEl.textContent = 'أدخل رقم الهوية أو ادمين'; warningEl.classList.remove('hidden'); return; }
+
+      if (rawUser === 'ادمين' || rawUser.toLowerCase() === 'admin') {
+        const expectedPass = masterDB.adminPassword || DEFAULT_ADMIN_PASS;
+        if (pass !== expectedPass) {
+          appendAuditLog('LOGIN', 'دخول أدمن', 'مرفوض', 'كلمة مرور غير صحيحة');
+          tripleSave(false);
+          warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return;
+        }
+        isAdminSession = true;
+        if (remember) { upsertSavedUserEntry('ادمين', 'المدير العام'); }
+        if (!masterDB.users.length) {
+          currentUser = { id: '000000000', name: 'موظف افتراضي', jobTitle: '', ministry: '', password: '', active: true, canEdit: true, canDelete: true, recoveryCode: generateRecoveryCode() };
+          masterDB.users.push(currentUser);
+        } else currentUser = masterDB.users[0];
+        appendAuditLog('LOGIN', 'دخول أدمن', 'ناجح', 'المدير العام');
+        tripleSave(false);
+        enterApp(); renderAdminPanel(); return;
+      }
+
+      if (!/^\d{9}$/.test(rawUser)) { warningEl.textContent = 'رقم الهوية يجب أن يكون 9 أرقام'; warningEl.classList.remove('hidden'); return; }
+      const emp = masterDB.users.find(u => u.id === rawUser);
+      if (!emp) {
+        appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `هوية غير مدرجة: ${rawUser}`);
+        tripleSave(false);
+        warningEl.textContent = 'رقم الهوية غير مدرج في النظام'; warningEl.classList.remove('hidden'); return;
+      }
+      if (emp.active === false) {
+        appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `حساب معطّل: ${rawUser}`);
+        tripleSave(false);
+        warningEl.textContent = 'الحساب معطّل'; warningEl.classList.remove('hidden'); return;
+      }
+      if ((emp.password || '') !== '' && pass !== emp.password) {
+        appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `كلمة مرور خاطئة: ${rawUser}`);
+        tripleSave(false);
+        warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return;
+      }
+
+      let generatedFirstTimeCode = '';
+      if (!emp.recoveryCode) {
+        emp.recoveryCode = generateRecoveryCode();
+        generatedFirstTimeCode = emp.recoveryCode;
+      }
+      if (remember) { upsertSavedUserEntry(rawUser, emp.name || ''); }
+      isAdminSession = false; currentUser = emp;
+      appendAuditLog('LOGIN', 'دخول موظف', 'ناجح', `${emp.id} - ${emp.name || ''}`);
+      tripleSave(false);
+      enterApp();
+      if (generatedFirstTimeCode) showRecoveryCodeAlert(generatedFirstTimeCode);
+    }
+
+    function enterApp() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('headerControls').classList.remove('hidden');
+      document.getElementById('headerControls').classList.add('flex');
+      document.getElementById('btnToggleAdmin').classList.toggle('hidden', !isAdminSession);
+      document.getElementById('adminPanelSection').classList.toggle('hidden', !isAdminSession);
+      loadEmployeeIntoUI(currentUser);
+    }
+    async function logout() {
+      appendAuditLog('LOGIN', 'تسجيل خروج', 'ناجح', getActorLabel());
+      await tripleSave(false);
+      currentUser = null; isAdminSession = false;
+      document.getElementById('appSection').classList.add('hidden');
+      document.getElementById('headerControls').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
+      setLoginFormDisabled(true, 'تم الخروج — اضغط «جلب البيانات وفتح الدخول» لإعادة المزامنة.');
+      renderSavedUsersList();
+    }
+    function toggleAdminPanel() {
+      const p = document.getElementById('adminPanelSection');
+      p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) renderAdminPanel();
+    }
+
+    function renderAdminPanel() {
+      const tbody = document.getElementById('adminEmployeesTableBody');
+      const countEl = document.getElementById('adminUsersCount');
+      if (countEl) countEl.textContent = String(masterDB.users.length);
+      updatePendingPwReqBadge();
+      const adminRow = `<tr class="bg-indigo-50">
+        <td class="py-1.5 px-2.5 font-extrabold text-indigo-900 border-l border-slate-200">ادمين</td>
+        <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">المدير العام</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">مسؤول النظام</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">لوحة التحكم</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">مدير</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">كامل</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200"><input type="password" id="adminTablePassInput" value="${masterDB.adminPassword || DEFAULT_ADMIN_PASS}" class="win-input w-28 py-0.5" /></td>
+        <td class="py-1.5 px-2.5 text-center"><button type="button" onclick="saveAdminPasswordFromTable()" class="win-btn bg-indigo-700 text-white text-[10px] py-0.5">حفظ السر</button></td>
+      </tr>`;
+      const empRows = masterDB.users.map(emp => `<tr class="hover:bg-slate-50 ${currentUser && emp.id === currentUser.id ? 'bg-blue-50' : ''}">
+        <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">${emp.id}</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.name || '-'}</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.jobTitle || '-'}</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.ministry || '-'}</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.active !== false ? 'مفعّل' : 'معطّل'}</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">
+          <div class="flex items-center gap-2 text-[10px] font-bold">
+            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" ${emp.canEdit !== false ? 'checked' : ''} onchange="toggleEmployeePermission('${emp.id}','canEdit',this.checked)" /> تعديل</label>
+            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" ${emp.canDelete !== false ? 'checked' : ''} onchange="toggleEmployeePermission('${emp.id}','canDelete',this.checked)" /> حذف</label>
+          </div>
+        </td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200 font-mono font-extrabold text-blue-900">${emp.recoveryCode || '-'}</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.password ? '•••' : 'فارغة'}</td>
+        <td class="py-1.5 px-2.5 text-center">
+          <div class="flex justify-center gap-1">
+            <button type="button" onclick="switchToEmployee('${emp.id}')" class="win-btn bg-blue-600 text-white text-[10px] py-0.5 px-1.5">عرض</button>
+            <button type="button" onclick="editEmployeeInAdmin('${emp.id}')" class="win-btn bg-amber-500 text-white text-[10px] py-0.5 px-1.5">تعديل</button>
+            <button type="button" onclick="toggleEmployeeActive('${emp.id}')" class="win-btn bg-slate-200 text-slate-800 text-[10px] py-0.5 px-1.5">${emp.active !== false ? 'تعطيل' : 'تفعيل'}</button>
+            <button type="button" onclick="confirmDeleteEmployee('${emp.id}')" class="win-btn bg-rose-600 text-white text-[10px] py-0.5 px-1.5">حذف</button>
+          </div>
+        </td>
+      </tr>`).join('');
+      tbody.innerHTML = adminRow + empRows;
+    }
+    function saveAdminPasswordFromTable() {
+      const val = document.getElementById('adminTablePassInput').value.trim();
+      if (!val) { showToast('لا يمكن ترك كلمة مرور الأدمن فارغة', 'warning'); return; }
+      masterDB.adminPassword = val;
+      appendAuditLog('ACTIVITY', 'تغيير كلمة مرور الأدمن', 'نجاح', 'تم التحديث');
+      tripleSave(true);
+    }
+    function toggleEmployeePermission(id, perm, checked) {
+      const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
+      emp[perm] = checked;
+      appendAuditLog('ACTIVITY', 'تحديث صلاحية موظف', 'نجاح', `${id}: ${perm}=${checked}`);
+      tripleSave(false);
+      if (currentUser && currentUser.id === id) { currentUser = emp; applyPermissionsToUI(); }
+    }
+    function bulkSetPermissions(canEditVal, canDeleteVal) {
+      masterDB.users.forEach(u => {
+        if (canEditVal !== null) u.canEdit = canEditVal;
+        if (canDeleteVal !== null) u.canDelete = canDeleteVal;
+      });
+      appendAuditLog('ACTIVITY', 'تعديل صلاحيات جماعي', 'نجاح', `edit=${canEditVal}, delete=${canDeleteVal}`);
+      tripleSave(true);
+      renderAdminPanel();
+      applyPermissionsToUI();
+    }
+    function openAddEmployeeModal() {
+      ['adminEditOriginalId','adminEmpId','adminEmpName','adminEmpTitle','adminEmpMinistry','adminEmpPassword'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('employeeFormDrawer').classList.remove('hidden');
+    }
+    function closeEmployeeFormDrawer() { document.getElementById('employeeFormDrawer').classList.add('hidden'); }
+    function editEmployeeInAdmin(id) {
+      const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
+      document.getElementById('adminEditOriginalId').value = emp.id;
+      document.getElementById('adminEmpId').value = emp.id;
+      document.getElementById('adminEmpName').value = emp.name || '';
+      document.getElementById('adminEmpTitle').value = emp.jobTitle || '';
+      document.getElementById('adminEmpMinistry').value = emp.ministry || '';
+      document.getElementById('adminEmpPassword').value = emp.password || '';
+      document.getElementById('employeeFormDrawer').classList.remove('hidden');
+    }
+    function saveEmployeeFromAdmin(e) {
+      e.preventDefault();
+      const origId = document.getElementById('adminEditOriginalId').value.trim();
+      const id = document.getElementById('adminEmpId').value.trim();
+      const name = document.getElementById('adminEmpName').value.trim();
+      const jobTitle = document.getElementById('adminEmpTitle').value.trim();
+      const ministry = document.getElementById('adminEmpMinistry').value.trim();
+      const password = document.getElementById('adminEmpPassword').value;
+      if (!/^\d{9}$/.test(id)) { showToast('رقم الهوية 9 أرقام', 'warning'); return; }
+      if (origId) {
+        const idx = masterDB.users.findIndex(u => u.id === origId);
+        if (idx >= 0) {
+          if (origId !== id) {
+            masterDB.records[id] = masterDB.records[origId] || []; delete masterDB.records[origId];
+            if (masterDB.photos[origId]) { masterDB.photos[id] = masterDB.photos[origId]; delete masterDB.photos[origId]; }
+          }
+          masterDB.users[idx] = { ...masterDB.users[idx], id, name, jobTitle, ministry, password, recoveryCode: masterDB.users[idx].recoveryCode || generateRecoveryCode() };
+          upsertSavedUserEntry(id, name);
+          appendAuditLog('ACTIVITY', 'تعديل موظف', 'نجاح', `${id} - ${name}`);
+          if (currentUser && currentUser.id === origId) { currentUser = masterDB.users[idx]; loadEmployeeIntoUI(currentUser); }
+        }
+      } else {
+        if (masterDB.users.some(u => u.id === id)) { showToast('موجود بالفعل', 'warning'); return; }
+        const newCode = generateRecoveryCode();
+        masterDB.users.push({ id, name, jobTitle, ministry, password, active: true, canEdit: true, canDelete: true, recoveryCode: newCode });
+        upsertSavedUserEntry(id, name);
+        appendAuditLog('ACTIVITY', 'إضافة موظف', 'نجاح', `${id} - ${name}`);
+        showRecoveryCodeAlert(newCode);
+      }
+      tripleSave(false); closeEmployeeFormDrawer(); renderAdminPanel(); renderSavedUsersList(); showToast('تم الحفظ', 'success');
+    }
+    function toggleEmployeeActive(id) {
+      const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
+      emp.active = emp.active === false ? true : false;
+      appendAuditLog('ACTIVITY', 'تغيير حالة موظف', 'نجاح', `${id}: active=${emp.active}`);
+      tripleSave(false); renderAdminPanel();
+    }
+    function confirmDeleteEmployee(id) {
+      openConfirmModal('حذف موظف', `حذف الموظف (${id}) ورمز التحقق وكافة سجلاته نهائياً؟`, () => {
+        masterDB.users = masterDB.users.filter(u => u.id !== id);
+        delete masterDB.records[id]; delete masterDB.photos[id]; deletePhotoFromIDB(id);
+        masterDB.savedUsers = masterDB.savedUsers.filter(u => u.id !== id);
+        appendAuditLog('ACTIVITY', 'حذف موظف', 'نجاح', id);
+        tripleSave(false);
+        if (currentUser && currentUser.id === id) { currentUser = masterDB.users[0] || null; if (currentUser) loadEmployeeIntoUI(currentUser); }
+        renderAdminPanel(); renderSavedUsersList();
+      }, { requireAdminPass: true });
+    }
+    function switchToEmployee(id) {
+      const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
+      currentUser = emp; loadEmployeeIntoUI(emp); renderAdminPanel();
+    }
+
+    // استيراد الموظفين من Excel (فتح ذكي + اختيار يدوي للعمود والورقة)
+    function extractDigits9(val) {
+      const s = String(val ?? '').replace(/\s+/g, '');
+      const m = s.match(/\d{9}/);
+      return m ? m[0] : '';
+    }
+    function handleExcelEmployeesFile(event) {
+      const file = event.target.files[0]; if (!file || typeof XLSX === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(e.target.result, { type: 'array', raw: false });
+          if (!wb.SheetNames.length) { showToast('الملف لا يحتوي على أوراق عمل', 'error'); return; }
+          pendingExcelWorkbook = wb;
+          const sheetSel = document.getElementById('impSheetSelect');
+          sheetSel.innerHTML = wb.SheetNames.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+          sheetSel.value = '0';
+          sheetSel.dataset.lastIdx = '0';
+          loadExcelSheetForMapping(0);
+          const m = document.getElementById('excelEmployeesImportModal');
+          m.classList.remove('hidden'); m.classList.add('flex');
+        } catch { showToast('تعذر فتح ملف Excel', 'error'); }
+      };
+      reader.readAsArrayBuffer(file); event.target.value = '';
+    }
+    function loadExcelSheetForMapping(sheetIdx) {
+      if (!pendingExcelWorkbook) return;
+      const sheetName = pendingExcelWorkbook.SheetNames[Number(sheetIdx) || 0];
+      pendingExcelRows = XLSX.utils.sheet_to_json(pendingExcelWorkbook.Sheets[sheetName], { header: 1, defval: '' });
+      const maxCols = pendingExcelRows.reduce((mx, r) => Math.max(mx, Array.isArray(r) ? r.length : 0), 0);
+      const colCount = Math.max(maxCols, 5);
+      const colOpts = Array.from({ length: colCount }, (_, i) => {
+        const sample = (pendingExcelRows[0]?.[i] || pendingExcelRows[1]?.[i] || '').toString().trim().slice(0, 18);
+        return `<option value="${i}">عمود ${i + 1}${sample ? ` (${sample})` : ''}</option>`;
+      }).join('');
+
+      let bestIdCol = 0, bestScore = -1;
+      for (let c = 0; c < colCount; c++) {
+        let score = 0;
+        for (let r = 0; r < Math.min(pendingExcelRows.length, 40); r++) {
+          if (extractDigits9(pendingExcelRows[r]?.[c])) score++;
+        }
+        if (score > bestScore) { bestScore = score; bestIdCol = c; }
+      }
+
+      document.getElementById('impIdColSelect').innerHTML = colOpts;
+      document.getElementById('impNameColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
+      document.getElementById('impTitleColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
+      document.getElementById('impMinColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
+      document.getElementById('impPassColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
+
+      document.getElementById('impIdColSelect').value = String(bestIdCol);
+      document.getElementById('impNameColSelect').value = String(Math.min(bestIdCol + 1, colCount - 1));
+      document.getElementById('impTitleColSelect').value = String(Math.min(bestIdCol + 2, colCount - 1));
+      document.getElementById('impMinColSelect').value = String(Math.min(bestIdCol + 3, colCount - 1));
+      document.getElementById('impPassColSelect').value = '-1';
+      rebuildExcelImportCandidates();
+    }
+    function rebuildExcelImportCandidates() {
+      const sheetIdx = Number(document.getElementById('impSheetSelect').value || 0);
+      if (pendingExcelWorkbook && document.getElementById('impSheetSelect').dataset.lastIdx !== String(sheetIdx)) {
+        document.getElementById('impSheetSelect').dataset.lastIdx = String(sheetIdx);
+        loadExcelSheetForMapping(sheetIdx);
+        return;
+      }
+      const idCol = Number(document.getElementById('impIdColSelect').value || 0);
+      const nameCol = Number(document.getElementById('impNameColSelect').value ?? -1);
+      const titleCol = Number(document.getElementById('impTitleColSelect').value ?? -1);
+      const minCol = Number(document.getElementById('impMinColSelect').value ?? -1);
+      const passCol = Number(document.getElementById('impPassColSelect').value ?? -1);
+
+      const items = [];
+      pendingExcelRows.forEach((r, idx) => {
+        if (!Array.isArray(r)) return;
+        const id = extractDigits9(r[idCol]);
+        if (!/^\d{9}$/.test(id)) return;
+        const existing = masterDB.users.find(u => u.id === id);
+        items.push({
+          rowIdx: idx + 1,
+          id,
+          name: nameCol >= 0 ? String(r[nameCol] || '').trim() : '',
+          jobTitle: titleCol >= 0 ? String(r[titleCol] || '').trim() : '',
+          ministry: minCol >= 0 ? String(r[minCol] || '').trim() : '',
+          password: passCol >= 0 ? String(r[passCol] || '').trim() : '',
+          isNew: !existing,
+          selected: true
+        });
+      });
+      pendingExcelEmployees = items;
+      document.getElementById('impSelectAllRows').checked = items.length > 0;
+      renderExcelImportPreview();
+    }
+    function closeExcelEmployeesImportModal() {
+      pendingExcelWorkbook = null;
+      pendingExcelRows = [];
+      pendingExcelEmployees = [];
+      document.getElementById('impSheetSelect').dataset.lastIdx = '';
+      const m = document.getElementById('excelEmployeesImportModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function toggleAllExcelImportRows(checked) {
+      pendingExcelEmployees.forEach(x => x.selected = checked);
+      renderExcelImportPreview();
+    }
+    function renderExcelImportPreview() {
+      const useName = document.getElementById('impColName').checked;
+      const useTitle = document.getElementById('impColTitle').checked;
+      const useMin = document.getElementById('impColMinistry').checked;
+      const newCount = pendingExcelEmployees.filter(x => x.selected && x.isNew).length;
+      const updCount = pendingExcelEmployees.filter(x => x.selected && !x.isNew).length;
+      document.getElementById('excelImportSummary').textContent = `المطابق: ${pendingExcelEmployees.length} | المحدد: ${pendingExcelEmployees.filter(x => x.selected).length} (جديد: ${newCount}، تحديث: ${updCount})`;
+      document.getElementById('excelImportPreviewBody').innerHTML = pendingExcelEmployees.length ? pendingExcelEmployees.map((item, i) => `
+        <tr class="${item.selected ? '' : 'opacity-50'}">
+          <td class="py-1 px-2 text-center border-l border-slate-200"><input type="checkbox" ${item.selected ? 'checked' : ''} onchange="window.setExcelImportRowSelected(${i}, this.checked)" /></td>
+          <td class="py-1 px-2 font-bold border-l border-slate-200">${item.id}</td>
+          <td class="py-1 px-2 border-l border-slate-200">${useName ? (item.name || '-') : '—'}</td>
+          <td class="py-1 px-2 border-l border-slate-200">${useTitle ? (item.jobTitle || '-') : '—'}</td>
+          <td class="py-1 px-2 border-l border-slate-200">${useMin ? (item.ministry || '-') : '—'}</td>
+          <td class="py-1 px-2 font-bold ${item.isNew ? 'text-emerald-700' : 'text-blue-700'}">${item.isNew ? 'جديد' : 'تحديث'}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">غيّر عمود الهوية أو ورقة العمل لتحديد الصفوف يدوياً</td></tr>`;
+    }
+    function setExcelImportRowSelected(index, checked) {
+      if (pendingExcelEmployees[index]) pendingExcelEmployees[index].selected = checked;
+      renderExcelImportPreview();
+    }
+    async function applyExcelEmployeesImport() {
+      if (!pendingExcelEmployees.some(x => x.selected)) { showToast('اختر صفاً واحداً على الأقل', 'warning'); return; }
+      const useName = document.getElementById('impColName').checked;
+      const useTitle = document.getElementById('impColTitle').checked;
+      const useMin = document.getElementById('impColMinistry').checked;
+      const usePass = document.getElementById('impColPassword').checked;
+      let added = 0, updated = 0;
+      pendingExcelEmployees.filter(x => x.selected).forEach(item => {
+        const idx = masterDB.users.findIndex(u => u.id === item.id);
+        if (idx >= 0) {
+          const cur = masterDB.users[idx];
+          masterDB.users[idx] = {
+            ...cur,
+            name: useName && item.name ? item.name : cur.name,
+            jobTitle: useTitle && item.jobTitle ? item.jobTitle : cur.jobTitle,
+            ministry: useMin && item.ministry ? item.ministry : cur.ministry,
+            password: usePass && item.password ? item.password : cur.password,
+            recoveryCode: cur.recoveryCode || generateRecoveryCode()
+          };
+          upsertSavedUserEntry(item.id, masterDB.users[idx].name);
+          updated++;
+        } else {
+          masterDB.users.push({
+            id: item.id,
+            name: useName ? item.name : '',
+            jobTitle: useTitle ? item.jobTitle : '',
+            ministry: useMin ? item.ministry : '',
+            password: usePass ? item.password : '',
+            active: true,
+            canEdit: true,
+            canDelete: true,
+            recoveryCode: generateRecoveryCode()
+          });
+          upsertSavedUserEntry(item.id, useName ? item.name : '');
+          added++;
+        }
+      });
+      appendAuditLog('ACTIVITY', 'استيراد موظفين Excel', 'نجاح', `جديد: ${added}، تحديث: ${updated}`);
+      await tripleSave(false);
+      closeExcelEmployeesImportModal();
+      renderAdminPanel();
+      renderSavedUsersList();
+      showToast(`تم اعتماد الاستيراد (جديد: ${added}، تحديث: ${updated})`, 'success');
+    }
+
+    // سجل الحركات والدخول
+    function openAuditLogModal() {
+      renderAuditLogTable();
+      const m = document.getElementById('auditLogModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeAuditLogModal() {
+      const m = document.getElementById('auditLogModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function renderAuditLogTable() {
+      const typeFilter = document.getElementById('auditTypeFilter').value;
+      const q = (document.getElementById('auditSearchInput').value || '').trim().toLowerCase();
+      const logs = (masterDB.auditLogs || []).filter(entry => {
+        if (typeFilter !== 'ALL' && entry.type !== typeFilter) return false;
+        if (!q) return true;
+        return `${entry.actor} ${entry.action} ${entry.status} ${entry.details}`.toLowerCase().includes(q);
+      });
+      document.getElementById('auditLogTableBody').innerHTML = logs.length ? logs.map(e => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 px-2 border-l border-slate-200 whitespace-nowrap">${e.time}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200 font-bold">${e.type === 'LOGIN' ? 'دخول' : 'حركة'}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${e.actor}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200 font-bold ${e.status === 'مرفوض' ? 'text-rose-700' : 'text-emerald-700'}">${e.status}</td>
+          <td class="py-1.5 px-2">${e.action} — ${e.details || ''}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="py-6 text-center text-slate-400">لا توجد سجلات مطابقة</td></tr>`;
+    }
+    function exportAuditLogCSV() {
+      const rows = [['الوقت', 'النوع', 'المنفّذ', 'الحالة', 'الإجراء', 'التفاصيل']];
+      (masterDB.auditLogs || []).forEach(e => rows.push([e.time, e.type, e.actor, e.status, e.action, e.details || '']));
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'audit_logs.csv'; a.click(); URL.revokeObjectURL(a.href);
+    }
+    function requestClearAuditLog() {
+      openConfirmModal('مسح سجل الحركات والدخول', 'هل تريد تفريغ سجل الحركات والدخول بالكامل؟', () => {
+        masterDB.auditLogs = [];
+        appendAuditLog('ACTIVITY', 'مسح سجل الحركات', 'نجاح', 'تم التفريغ');
+        tripleSave(true);
+        renderAuditLogTable();
+      }, { requireAdminPass: true });
+    }
+
+    // حذف سجلات الحضور والانصراف الجماعي (أدمن)
+    function openBulkDeleteRecordsModal() {
+      document.getElementById('bulkDeleteSelectAll').checked = false;
+      document.getElementById('bulkDeleteEmployeesBody').innerHTML = masterDB.users.map(u => {
+        const cnt = getEmployeeRecords(u.id).length;
+        return `<tr>
+          <td class="py-1 px-2 text-center"><input type="checkbox" class="bulk-del-emp-cb" value="${u.id}" /></td>
+          <td class="py-1 px-2 font-bold">${u.id}</td>
+          <td class="py-1 px-2">${u.name || '-'}</td>
+          <td class="py-1 px-2">${cnt}</td>
+        </tr>`;
+      }).join('');
+      const m = document.getElementById('bulkDeleteRecordsModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeBulkDeleteRecordsModal() {
+      const m = document.getElementById('bulkDeleteRecordsModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function toggleBulkDeleteSelectAll(checked) {
+      document.querySelectorAll('.bulk-del-emp-cb').forEach(cb => cb.checked = checked);
+    }
+    function requestExecuteBulkDeleteRecords() {
+      const ids = Array.from(document.querySelectorAll('.bulk-del-emp-cb:checked')).map(cb => cb.value);
+      if (!ids.length) { showToast('اختر موظفاً واحداً على الأقل', 'warning'); return; }
+      const scope = document.getElementById('bulkDeleteScope').value;
+      openConfirmModal('تأكيد حذف السجلات', `حذف سجلات (${ids.length}) موظف حسب النطاق المحدد؟`, async () => {
+        ids.forEach(id => {
+          const cur = getEmployeeRecords(id);
+          if (scope === 'ALL') masterDB.records[id] = [];
+          else masterDB.records[id] = cur.filter(r => !(r.date || '').startsWith(selectedMonthKey));
+        });
+        appendAuditLog('ACTIVITY', 'حذف سجلات جماعي', 'نجاح', `عدد الموظفين: ${ids.length}، النطاق: ${scope}`);
+        await tripleSave(true);
+        closeBulkDeleteRecordsModal();
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
+      }, { requireAdminPass: true });
+    }
+
+    function ensureDropdownItem(key, value) {
+      const v = String(value || '').trim(); if (!v) return;
+      if (!masterDB.dropdowns[key].includes(v)) masterDB.dropdowns[key].push(v);
+    }
+    function closeAllComboLists() { ['from', 'to', 'workPlace'].forEach(k => { const el = document.getElementById(`comboList_${k}`); if (el) el.classList.add('hidden'); }); }
+    function openComboList(key) {
+      closeAllComboLists();
+      const id = key === 'from' ? 'recFrom' : key === 'to' ? 'recTo' : 'recWorkPlace';
+      renderComboList(key, document.getElementById(id).value);
+    }
+    function renderComboList(key, filterText = '') {
+      const listEl = document.getElementById(`comboList_${key}`); if (!listEl) return;
+      const items = (masterDB.dropdowns[key] || []).filter(i => i.toLowerCase().includes(String(filterText || '').trim().toLowerCase()));
+      listEl.innerHTML = items.length ? items.map(item => {
+        const safe = item.replace(/'/g, "\\'");
+        return `<div class="flex items-center justify-between px-2 py-1 hover:bg-slate-100 border-b border-slate-100">
+          <button type="button" onmousedown="selectComboItem('${key}', '${safe}')" class="flex-1 text-right text-xs font-semibold truncate">${item}</button>
+          <button type="button" onmousedown="deleteComboItem(event, '${key}', '${safe}')" class="text-[10px] text-rose-700 font-bold px-1">حذف</button>
+        </div>`;
+      }).join('') : `<div class="px-2 py-1.5 text-[11px] text-slate-400">سيُحفظ تلقائياً</div>`;
+      listEl.classList.remove('hidden');
+    }
+    function selectComboItem(key, val) {
+      const id = key === 'from' ? 'recFrom' : key === 'to' ? 'recTo' : 'recWorkPlace';
+      document.getElementById(id).value = val; closeAllComboLists();
+    }
+    function deleteComboItem(e, key, val) {
+      e.preventDefault(); e.stopPropagation();
+      masterDB.dropdowns[key] = masterDB.dropdowns[key].filter(x => x !== val); tripleSave(false);
+      const id = key === 'from' ? 'recFrom' : key === 'to' ? 'recTo' : 'recWorkPlace';
+      renderComboList(key, document.getElementById(id).value);
+    }
+
+    function applyPermissionsToUI() {
+      const canEdit = canCurrentUserEdit();
+      const canDelete = canCurrentUserDelete();
+      const formBtn = document.querySelector('#attendanceForm button[type="submit"]');
+      if (formBtn) formBtn.disabled = !canEdit;
+      const btnDelMonth = document.getElementById('btnDeleteSelectedMonth');
+      const btnClearRec = document.getElementById('btnClearRecords');
+      if (btnDelMonth) btnDelMonth.disabled = !canDelete;
+      if (btnClearRec) btnClearRec.disabled = !canDelete;
+    }
+
+    async function loadEmployeeIntoUI(emp) {
+      if (!emp) return;
+      document.getElementById('activeUserLabel').textContent = isAdminSession ? `ادمين — ${emp.name || emp.id}` : (emp.name || emp.id);
+      document.getElementById('empNameInput').value = emp.name || '';
+      document.getElementById('empIdInput').value = emp.id || '';
+      document.getElementById('empJobTitleInput').value = emp.jobTitle || '';
+      document.getElementById('empMinistryInput').value = emp.ministry || '';
+
+      const img = document.getElementById('empPhotoPreview');
+      const ph = document.getElementById('photoPlaceholder');
+      photoState.zoom = 1; photoState.offsetX = 0; photoState.offsetY = 0;
+      document.getElementById('photoZoomSlider').value = 1;
+      document.getElementById('zoomValueLabel').textContent = '100%';
+
+      let savedPhoto = masterDB.photos[emp.id] || await getPhotoFromIDB(emp.id);
+      if (savedPhoto) {
+        photoState.rawSrc = savedPhoto; img.src = savedPhoto; img.classList.remove('hidden'); ph.classList.add('hidden'); applyPhotoTransform();
+      } else {
+        photoState.rawSrc = ''; img.src = ''; img.classList.add('hidden'); ph.classList.remove('hidden');
+      }
+
+      applyPermissionsToUI();
+      populateMonthFilter();
+      renderAttendanceTable();
+      recalculateKPIs();
+      prefillFormFromLastRecord();
+    }
+
+    function syncCurrentEmployeeMeta() {
+      if (!currentUser) return;
+      currentUser.name = document.getElementById('empNameInput').value.trim();
+      currentUser.jobTitle = document.getElementById('empJobTitleInput').value.trim();
+      currentUser.ministry = document.getElementById('empMinistryInput').value.trim();
+      const idx = masterDB.users.findIndex(u => u.id === currentUser.id);
+      if (idx >= 0) masterDB.users[idx] = currentUser;
+      upsertSavedUserEntry(currentUser.id, currentUser.name);
+      saveMasterDBToLocalStorage();
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0]; if (!file || !currentUser) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const src = String(e.target.result || '');
+        photoState.rawSrc = src; photoState.zoom = 1; photoState.offsetX = 0; photoState.offsetY = 0;
+        masterDB.photos[currentUser.id] = src; await savePhotoToIDB(currentUser.id, src);
+        appendAuditLog('ACTIVITY', 'رفع صورة موظف', 'نجاح', currentUser.id);
+        await tripleSave(false);
+        const img = document.getElementById('empPhotoPreview'); img.src = src; img.classList.remove('hidden'); document.getElementById('photoPlaceholder').classList.add('hidden');
+        applyPhotoTransform(); showToast('تم حفظ الصورة', 'success');
+      };
+      reader.readAsDataURL(file); event.target.value = '';
+    }
+    function onPhotoZoomChange(v) { photoState.zoom = parseFloat(v) || 1; document.getElementById('zoomValueLabel').textContent = `${Math.round(photoState.zoom * 100)}%`; applyPhotoTransform(); }
+    function applyPhotoTransform() {
+      const img = document.getElementById('empPhotoPreview'); if (!img || !img.src) return;
+      img.style.width = '120px'; img.style.height = 'auto';
+      img.style.transform = `translate(calc(-50% + ${photoState.offsetX}px), calc(-50% + ${photoState.offsetY}px)) scale(${photoState.zoom})`;
+    }
+    function initPhotoDragListeners() {
+      const f = document.getElementById('photoCropFrame');
+      const start = (x, y) => { if (!photoState.rawSrc) return; photoState.dragging = true; photoState.startX = x - photoState.offsetX; photoState.startY = y - photoState.offsetY; };
+      const move = (x, y) => { if (!photoState.dragging) return; photoState.offsetX = x - photoState.startX; photoState.offsetY = y - photoState.startY; applyPhotoTransform(); };
+      const end = () => photoState.dragging = false;
+      f.addEventListener('mousedown', e => start(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+      window.addEventListener('mouseup', end);
+    }
+    async function saveCroppedPhoto() {
+      if (!currentUser || !photoState.rawSrc) return;
+      const src = photoState.rawSrc;
+      masterDB.photos[currentUser.id] = src; await savePhotoToIDB(currentUser.id, src);
+      appendAuditLog('ACTIVITY', 'حفظ صورة موظف', 'نجاح', currentUser.id);
+      await tripleSave(false);
+      showToast('تم حفظ الصورة', 'success');
+    }
+    async function clearEmployeePhoto() {
+      if (!currentUser) return;
+      delete masterDB.photos[currentUser.id]; await deletePhotoFromIDB(currentUser.id);
+      appendAuditLog('ACTIVITY', 'حذف صورة موظف', 'نجاح', currentUser.id);
+      await tripleSave(false);
+      photoState.rawSrc = ''; const img = document.getElementById('empPhotoPreview'); img.src = ''; img.classList.add('hidden');
+      document.getElementById('photoPlaceholder').classList.remove('hidden');
+    }
+
+    function getEmployeeRecords(empId) { return Array.isArray(masterDB.records[empId]) ? masterDB.records[empId] : []; }
+    function saveEmployeeRecords(empId, records) {
+      records.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      masterDB.records[empId] = records; tripleSave(false);
+    }
+    function prefillFormFromLastRecord() {
+      if (!currentUser) return;
+      const recs = getEmployeeRecords(currentUser.id);
+      if (masterDB.lateThreshold) document.getElementById('recLateThreshold').value = normalizeHHMM(masterDB.lateThreshold);
+      if (!recs.length) { calcFormRowTotal(); return; }
+      const last = recs[recs.length - 1];
+      document.getElementById('recStatus').value = normalizeStatus(last.status);
+      document.getElementById('recTime').value = normalizeHHMM(last.time || '');
+      document.getElementById('recFrom').value = last.fromPlace || '';
+      document.getElementById('recTo').value = last.toPlace || '';
+      document.getElementById('recGoAmount').value = last.goAmount ?? 0;
+      document.getElementById('recReturnAmount').value = last.returnAmount ?? 0;
+      document.getElementById('recWorkPlace').value = last.workPlace || '';
+      document.getElementById('recNotes').value = last.notes || '';
+      calcFormRowTotal();
+    }
+    function updateDayNameFromDate() {
+      const val = document.getElementById('recDate').value;
+      if (!val) { document.getElementById('recDay').value = ''; return; }
+      const d = new Date(val + 'T12:00:00');
+      document.getElementById('recDay').value = isNaN(d.getTime()) ? '' : ARABIC_DAYS[d.getDay()];
+    }
+    function calcFormRowTotal() {
+      const g = parseFloat(document.getElementById('recGoAmount').value) || 0;
+      const r = parseFloat(document.getElementById('recReturnAmount').value) || 0;
+      document.getElementById('recTotalAmount').value = (g + r).toFixed(2).replace(/\.00$/, '');
+    }
+    function saveAttendanceRecord(e) {
+      e.preventDefault(); if (!currentUser) return;
+      if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية التعديل أو الإضافة', 'error'); return; }
+      const date = document.getElementById('recDate').value; if (!date) return;
+      const fromPlace = document.getElementById('recFrom').value.trim();
+      const toPlace = document.getElementById('recTo').value.trim();
+      const workPlace = document.getElementById('recWorkPlace').value.trim();
+      const time = normalizeHHMM(document.getElementById('recTime').value || '');
+      const lateThreshold = normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00');
+      masterDB.lateThreshold = lateThreshold;
+      const goAmount = parseFloat(document.getElementById('recGoAmount').value) || 0;
+      const returnAmount = parseFloat(document.getElementById('recReturnAmount').value) || 0;
+      ensureDropdownItem('from', fromPlace); ensureDropdownItem('to', toPlace); ensureDropdownItem('workPlace', workPlace);
+      const rec = {
+        date,
+        day: document.getElementById('recDay').value,
+        status: normalizeStatus(document.getElementById('recStatus').value),
+        time,
+        lateThreshold,
+        fromPlace,
+        toPlace,
+        goAmount,
+        returnAmount,
+        totalAmount: goAmount + returnAmount,
+        workPlace,
+        notes: document.getElementById('recNotes').value.trim()
+      };
+      const records = [...getEmployeeRecords(currentUser.id)];
+      const idx = records.findIndex(r => r.date === date);
+      if (idx >= 0) {
+        records[idx] = rec;
+        appendAuditLog('ACTIVITY', 'تعديل سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
+        showToast('تم تحديث السجل', 'success');
+      } else {
+        records.push(rec);
+        appendAuditLog('ACTIVITY', 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
+        showToast('تمت إضافة السجل', 'success');
+      }
+      saveEmployeeRecords(currentUser.id, records);
+      selectedMonthKey = date.slice(0, 7);
+      populateMonthFilter();
+      renderAttendanceTable();
+      recalculateKPIs();
+      prefillFormFromLastRecord();
+    }
+    function editRecordIntoForm(date) {
+      if (!currentUser) return;
+      if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
+      const rec = getEmployeeRecords(currentUser.id).find(r => r.date === date); if (!rec) return;
+      document.getElementById('recDate').value = rec.date;
+      document.getElementById('recDay').value = rec.day;
+      document.getElementById('recStatus').value = normalizeStatus(rec.status);
+      document.getElementById('recTime').value = normalizeHHMM(rec.time || '');
+      document.getElementById('recLateThreshold').value = normalizeHHMM(rec.lateThreshold || masterDB.lateThreshold || '09:00');
+      document.getElementById('recFrom').value = rec.fromPlace || '';
+      document.getElementById('recTo').value = rec.toPlace || '';
+      document.getElementById('recGoAmount').value = rec.goAmount || 0;
+      document.getElementById('recReturnAmount').value = rec.returnAmount || 0;
+      document.getElementById('recWorkPlace').value = rec.workPlace || '';
+      document.getElementById('recNotes').value = rec.notes || '';
+      calcFormRowTotal();
+    }
+    function deleteRecordReal(date) {
+      if (!currentUser) return;
+      if (!canCurrentUserDelete()) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
+      openConfirmModal('حذف سجل', `حذف سجل يوم ${date} نهائياً؟`, () => {
+        saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => r.date !== date));
+        appendAuditLog('ACTIVITY', 'حذف سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); prefillFormFromLastRecord();
+      }, { requireAdminPass: isAdminSession });
+    }
+    function confirmDeleteSelectedMonth() {
+      if (!currentUser) return;
+      if (!canCurrentUserDelete()) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
+      if (selectedMonthKey === 'ALL') { confirmClearAllRecords(); return; }
+      openConfirmModal('حذف شهر', `حذف جميع سجلات شهر ${formatMonthKeyArabic(selectedMonthKey)}؟`, () => {
+        saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey)));
+        appendAuditLog('ACTIVITY', 'حذف شهر', 'نجاح', `${currentUser.id} - ${selectedMonthKey}`);
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
+        showToast('تم حذف الشهر', 'success');
+      }, { requireAdminPass: isAdminSession });
+    }
+    function confirmClearAllRecords() {
+      if (!currentUser) return;
+      if (!canCurrentUserDelete()) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
+      const isAll = selectedMonthKey === 'ALL';
+      const msg = isAll ? 'مسح جميع سجلات الموظف نهائياً؟' : `مسح سجلات شهر ${formatMonthKeyArabic(selectedMonthKey)} فقط؟`;
+      openConfirmModal('مسح السجلات', msg, () => {
+        if (isAll) saveEmployeeRecords(currentUser.id, []);
+        else saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey)));
+        appendAuditLog('ACTIVITY', 'مسح سجلات', 'نجاح', `${currentUser.id} - ${selectedMonthKey}`);
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
+        showToast('تم المسح', 'success');
+      }, { requireAdminPass: isAdminSession });
+    }
+
+    function renderAttendanceTable() {
+      const tbody = document.getElementById('attendanceTableBody');
+      if (!currentUser) { tbody.innerHTML = ''; return; }
+      const records = getFilteredRecords(currentUser.id);
+      const canEdit = canCurrentUserEdit();
+      const canDelete = canCurrentUserDelete();
+      let goSum = 0, retSum = 0, totSum = 0;
+      if (!records.length) {
+        tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400">لا توجد سجلات لهذا الشهر</td></tr>`;
+        document.getElementById('tableFooterGoSum').textContent = '0';
+        document.getElementById('tableFooterReturnSum').textContent = '0';
+        document.getElementById('tableFooterTotalSum').textContent = '0';
+        return;
+      }
+      tbody.innerHTML = records.map((r, i) => {
+        const go = parseFloat(r.goAmount) || 0, ret = parseFloat(r.returnAmount) || 0, tot = go + ret;
+        goSum += go; retSum += ret; totSum += tot;
+        const st = normalizeStatus(r.status);
+        const bc = getStatusBadgeClass(st);
+        const normTime = normalizeHHMM(r.time);
+        const late = (st === 'حضور' && isLateArrival(normTime, r.lateThreshold));
+        const timeCell = normTime
+          ? `<span class="font-bold">${normTime}</span>${late ? ` <span class="text-rose-600 font-extrabold text-[10px]">تأخير صباحي</span>` : ''}`
+          : '-';
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-1.5 px-2 font-bold text-slate-500 border-l border-slate-200">${i + 1}</td>
+          <td class="py-1.5 px-2 font-semibold border-l border-slate-200">${r.date || ''}</td>
+          <td class="py-1.5 px-2 font-bold border-l border-slate-200">${r.day || ''}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${bc}">${st}</span></td>
+          <td class="py-1.5 px-2 border-l border-slate-200 whitespace-nowrap">${timeCell}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${r.fromPlace || ''}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${r.toPlace || ''}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${go}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${ret}</td>
+          <td class="py-1.5 px-2 font-extrabold text-emerald-700 border-l border-slate-200">${tot}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${r.workPlace || ''}</td>
+          <td class="py-1.5 px-2 border-l border-slate-200">${r.notes || ''}</td>
+          <td class="py-1.5 px-2 text-center no-print">
+            <div class="flex justify-center gap-1">
+              <button type="button" onclick="previewRecordModal('${r.date}')" class="win-btn bg-blue-100 text-blue-800 text-[10px] py-0.5 px-1.5">معاينة</button>
+              <button type="button" ${canEdit ? '' : 'disabled'} onclick="editRecordIntoForm('${r.date}')" class="win-btn bg-amber-100 text-amber-800 text-[10px] py-0.5 px-1.5 disabled:opacity-40">تعديل</button>
+              <button type="button" ${canDelete ? '' : 'disabled'} onclick="deleteRecordReal('${r.date}')" class="win-btn bg-rose-100 text-rose-800 text-[10px] py-0.5 px-1.5 disabled:opacity-40">حذف</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+      document.getElementById('tableFooterGoSum').textContent = goSum.toFixed(2).replace(/\.00$/, '');
+      document.getElementById('tableFooterReturnSum').textContent = retSum.toFixed(2).replace(/\.00$/, '');
+      document.getElementById('tableFooterTotalSum').textContent = totSum.toFixed(2).replace(/\.00$/, '');
+    }
+
+    function getCurrentKPIStats() {
+      let monthWorkDays = 0;
+      if (selectedMonthKey && selectedMonthKey !== 'ALL') {
+        const [y, m] = selectedMonthKey.split('-').map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) { const dow = new Date(y, m - 1, d).getDay(); if (dow >= 0 && dow <= 4) monthWorkDays++; }
+      } else {
+        const now = new Date(); const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) { const dow = new Date(now.getFullYear(), now.getMonth(), d).getDay(); if (dow >= 0 && dow <= 4) monthWorkDays++; }
+      }
+      const records = currentUser ? getFilteredRecords(currentUser.id) : [];
+      const presentDays = records.filter(r => normalizeStatus(r.status) === 'حضور').length;
+      const absentDays = records.filter(r => normalizeStatus(r.status) === 'غياب').length;
+      const leaveDays = records.filter(r => normalizeStatus(r.status).startsWith('إجازة')).length;
+      const totalLoggedDays = presentDays + absentDays + leaveDays;
+      const availableDays = Math.max(0, monthWorkDays - totalLoggedDays);
+      const remainingTo16 = Math.max(0, 16 - presentDays);
+      const totalAmount = records.reduce((s, r) => s + ((parseFloat(r.goAmount) || 0) + (parseFloat(r.returnAmount) || 0)), 0);
+      return { monthWorkDays, availableDays, presentDays, absentDays, totalLoggedDays, remainingTo16, totalAmount };
+    }
+    function recalculateKPIs() {
+      const s = getCurrentKPIStats();
+      document.getElementById('kpiMonthWorkDays').textContent = s.monthWorkDays;
+      document.getElementById('kpiAvailableDays').textContent = s.availableDays;
+      document.getElementById('kpiPresentDays').textContent = s.presentDays;
+      document.getElementById('kpiAbsentDays').textContent = s.absentDays;
+      document.getElementById('kpiTotalLoggedDays').textContent = s.totalLoggedDays;
+      document.getElementById('kpiRemainingTo16').textContent = s.remainingTo16;
+      document.getElementById('kpiTotalAmount').textContent = s.totalAmount.toFixed(2).replace(/\.00$/, '');
+      document.getElementById('kpiGoalBadge').textContent = s.remainingTo16 === 0 ? '✓ مكتمل' : 'قيد التحقيق';
+    }
+
+    async function exportToExcel() {
+      if (!currentUser) return;
+      if (typeof ExcelJS === 'undefined') {
+        showToast('مكتبة ExcelJS غير متوفرة حالياً', 'error');
+        return;
+      }
+
+      const records = getFilteredRecords(currentUser.id);
+      const fileName = `${currentUser.id}_كشف_المواصلات_${selectedMonthKey}.xlsx`;
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('كشف المواصلات', {
+        views: [{ rightToLeft: true, showGridLines: true }]
+      });
+
+      const borderThin = {
+        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        left: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        right: { style: 'thin', color: { argb: 'FF94A3B8' } }
+      };
+
+      ws.mergeCells('A1:L1');
+      const titleCell = ws.getCell('A1');
+      titleCell.value = document.getElementById('pageMainTitle').textContent;
+      titleCell.font = { name: 'Cairo', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+      titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+      titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+      ws.getRow(1).height = 30;
+
+      ws.getRow(2).values = [
+        'اسم الموظف', currentUser.name || '', '',
+        'رقم الهوية', currentUser.id, '',
+        'المسمى الوظيفي', currentUser.jobTitle || '', '',
+        'الوزارة / المقر', currentUser.ministry || '', ''
+      ];
+      ws.mergeCells('B2:C2');
+      ws.mergeCells('E2:F2');
+      ws.mergeCells('H2:I2');
+      ws.mergeCells('K2:L2');
+      ws.getRow(2).height = 24;
+      for (let c = 1; c <= 12; c++) {
+        const cell = ws.getCell(2, c);
+        cell.border = borderThin;
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        if ([1, 4, 7, 10].includes(c)) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+          cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        } else {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+          cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+        }
+      }
+
+      ws.addRow([]);
+
+      const headers = ['م', 'التاريخ', 'اليوم', 'الحالة', 'ساعة الحضور', 'من', 'إلى', 'الذهاب', 'الإياب', 'الإجمالي', 'مكان الدوام', 'ملاحظات'];
+      const headerRow = ws.addRow(headers);
+      headerRow.height = 26;
+      headerRow.eachCell((cell) => {
+        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.border = borderThin;
+      });
+
+      let goSum = 0, retSum = 0, totSum = 0;
+
+      records.forEach((r, idx) => {
+        const go = parseFloat(r.goAmount) || 0;
+        const ret = parseFloat(r.returnAmount) || 0;
+        const tot = go + ret;
+        goSum += go; retSum += ret; totSum += tot;
+
+        const st = normalizeStatus(r.status);
+        const normTime = normalizeHHMM(r.time);
+        const late = (st === 'حضور' && isLateArrival(normTime, r.lateThreshold));
+        const timeText = normTime ? (late ? `${normTime} (تأخير صباحي)` : normTime) : '';
+
+        const row = ws.addRow([
+          idx + 1,
+          r.date || '',
+          r.day || '',
+          st,
+          timeText,
+          r.fromPlace || '',
+          r.toPlace || '',
+          go,
+          ret,
+          tot,
+          r.workPlace || '',
+          r.notes || ''
+        ]);
+        row.height = 22;
+
+        const isEven = idx % 2 === 1;
+        row.eachCell((cell, colNumber) => {
+          cell.border = borderThin;
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isEven ? 'FFF1F5F9' : 'FFFFFFFF' } };
+          cell.font = { name: 'Cairo', size: 10, color: { argb: 'FF0F172A' } };
+
+          if (colNumber === 4) {
+            const stStyle = getStatusExcelStyle(st);
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: stStyle.fg } };
+            cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: stStyle.font } };
+          }
+          if (colNumber === 5 && late) {
+            cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FFDC2626' } };
+          }
+          if (colNumber === 10) {
+            cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FF047857' } };
+          }
+        });
+      });
+
+      const totalRowIdx = ws.lastRow.number + 1;
+      ws.mergeCells(`A${totalRowIdx}:G${totalRowIdx}`);
+      const labelCell = ws.getCell(`A${totalRowIdx}`);
+      labelCell.value = 'إجمالي المواصلات الكلي:';
+      labelCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+      ws.getCell(totalRowIdx, 8).value = goSum;
+      ws.getCell(totalRowIdx, 9).value = retSum;
+      ws.getCell(totalRowIdx, 10).value = totSum;
+
+      ws.mergeCells(`K${totalRowIdx}:L${totalRowIdx}`);
+      const unitCell = ws.getCell(totalRowIdx, 11);
+      unitCell.value = 'شيكل';
+      unitCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+      ws.getRow(totalRowIdx).height = 26;
+      for (let c = 1; c <= 12; c++) {
+        const cell = ws.getCell(totalRowIdx, c);
+        cell.border = borderThin;
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c === 10 ? 'FFA7F3D0' : 'FFD1FAE5' } };
+        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FF064E3B' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      }
+
+      ws.columns.forEach((column) => {
+        let maxLen = 6;
+        column.eachCell({ includeEmpty: false }, (cell) => {
+          if (cell.isMerged && cell.master !== cell) return;
+          const val = cell.value == null ? '' : String(cell.value);
+          const len = val.length;
+          if (len > maxLen) maxLen = len;
+        });
+        column.width = Math.min(Math.max(maxLen + 4, 8), 42);
+      });
+
+      try {
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+        if (!window.showSaveFilePicker) {
+          showToast('المتصفح لا يدعم نافذة اختيار مكان الحفظ (استخدم Edge أو Chrome)', 'error');
+          return;
+        }
+
+        const handle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{
+            description: 'Excel Workbook',
+            accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+          }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        appendAuditLog('ACTIVITY', 'تصدير Excel', 'نجاح', fileName);
+        tripleSave(false);
+        showToast('تم حفظ ملف Excel في المكان المختار بنجاح', 'success');
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          showToast('تم إلغاء حفظ الملف', 'warning');
+        } else {
+          showToast('تعذر حفظ ملف Excel', 'error');
+        }
+      }
+    }
+
+    function handleExcelImport(event) {
+      const file = event.target.files[0]; if (!file || !currentUser || typeof XLSX === 'undefined') return;
+      if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية الاستيراد أو التعديل', 'error'); event.target.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(e.target.result, { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+          let hIdx = rows.findIndex(r => r.some(c => String(c).includes('التاريخ')));
+          if (hIdx === -1) hIdx = 2;
+          const headerRow = rows[hIdx] || [];
+          const hasTimeCol = headerRow.some(c => String(c).includes('ساعة'));
+          const recs = [...getEmployeeRecords(currentUser.id)];
+          let count = 0;
+          for (let i = hIdx + 1; i < rows.length; i++) {
+            const r = rows[i]; if (!r || !r[1]) continue;
+            const dStr = String(r[1]).trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr)) continue;
+            let time = '', fromPlace = '', toPlace = '', go = 0, ret = 0, workPlace = '', notes = '';
+            if (hasTimeCol) {
+              time = normalizeHHMM(String(r[4] || '').replace(/\s*\(تأخير صباحي\)/g, '').trim());
+              fromPlace = String(r[5] || '');
+              toPlace = String(r[6] || '');
+              go = parseFloat(r[7]) || 0;
+              ret = parseFloat(r[8]) || 0;
+              workPlace = String(r[10] || '');
+              notes = String(r[11] || '');
+            } else {
+              fromPlace = String(r[4] || '');
+              toPlace = String(r[5] || '');
+              go = parseFloat(r[6]) || 0;
+              ret = parseFloat(r[7]) || 0;
+              workPlace = String(r[9] || '');
+              notes = String(r[10] || '');
+            }
+            const rec = { date: dStr, day: String(r[2] || ''), status: normalizeStatus(String(r[3] || 'حضور')), time, fromPlace, toPlace, goAmount: go, returnAmount: ret, totalAmount: go + ret, workPlace, notes };
+            const idx = recs.findIndex(x => x.date === dStr);
+            if (idx >= 0) recs[idx] = rec; else recs.push(rec);
+            count++;
+          }
+          if (count) {
+            appendAuditLog('ACTIVITY', 'استيراد سجلات Excel', 'نجاح', `${currentUser.id}: ${count} سجل`);
+            saveEmployeeRecords(currentUser.id, recs);
+            populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); showToast(`تم استيراد ${count} سجل`, 'success');
+          }
+        } catch { showToast('تعذر الاستيراد', 'error'); }
+      };
+      reader.readAsArrayBuffer(file); event.target.value = '';
+    }
+
+    Object.assign(window, {
+      fetchDbAndUnlockLogin,
+      openPasswordModal,
+      closePasswordModal,
+      switchPasswordTab,
+      handleEmployeeChangePassword,
+      handleResetPasswordWithCode,
+      handleSubmitPasswordResetRequest,
+      openPasswordRequestsModal,
+      closePasswordRequestsModal,
+      approvePasswordRequest,
+      rejectPasswordRequest,
+      copyRecoveryCodeAlert,
+      closeRecoveryCodeAlertModal,
+      tripleSave,
+      saveMasterDatabase,
+      saveToCloudSupabase,
+      loadFromCloudSupabase,
+      toggleAdminPanel,
+      logout,
+      exportUsersDbEncFile,
+      importUsersDbEnc,
+      handleLogin,
+      fillLoginUser,
+      removeSavedUser,
+      openAddEmployeeModal,
+      saveEmployeeFromAdmin,
+      closeEmployeeFormDrawer,
+      saveAdminPasswordFromTable,
+      toggleEmployeePermission,
+      bulkSetPermissions,
+      switchToEmployee,
+      editEmployeeInAdmin,
+      toggleEmployeeActive,
+      confirmDeleteEmployee,
+      handleExcelEmployeesFile,
+      rebuildExcelImportCandidates,
+      closeExcelEmployeesImportModal,
+      toggleAllExcelImportRows,
+      renderExcelImportPreview,
+      setExcelImportRowSelected,
+      applyExcelEmployeesImport,
+      openAuditLogModal,
+      closeAuditLogModal,
+      renderAuditLogTable,
+      exportAuditLogCSV,
+      requestClearAuditLog,
+      openBulkDeleteRecordsModal,
+      closeBulkDeleteRecordsModal,
+      toggleBulkDeleteSelectAll,
+      requestExecuteBulkDeleteRecords,
+      syncCurrentEmployeeMeta,
+      handlePhotoUpload,
+      onPhotoZoomChange,
+      saveCroppedPhoto,
+      clearEmployeePhoto,
+      updateDayNameFromDate,
+      saveLateThresholdSetting,
+      openComboList,
+      renderComboList,
+      selectComboItem,
+      deleteComboItem,
+      calcFormRowTotal,
+      saveAttendanceRecord,
+      exportToExcel,
+      handleExcelImport,
+      onMonthFilterChange,
+      confirmDeleteSelectedMonth,
+      confirmClearAllRecords,
+      previewRecordModal,
+      editRecordIntoForm,
+      deleteRecordReal,
+      printSingleDayPreview,
+      closePreviewModal
+    });
+  </script>
+</body>
+</html>
