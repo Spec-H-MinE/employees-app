@@ -629,6 +629,16 @@
         </div>
       </div>
 
+      <div class="px-3 py-2 border-b border-slate-200 bg-white flex flex-wrap items-center gap-1.5 text-[11px]">
+        <button type="button" onclick="selectAllAdminEmployees(true)" class="win-btn bg-blue-100 text-blue-900">تحديد الكل</button>
+        <button type="button" onclick="selectAllAdminEmployees(false)" class="win-btn bg-slate-200 text-slate-800">إلغاء تحديد الكل</button>
+        <button type="button" onclick="bulkEditSelectedEmployee()" class="win-btn bg-amber-500 text-white">تعديل المحدد</button>
+        <button type="button" onclick="bulkSetSelectedEmployeesActive(false)" class="win-btn bg-slate-700 text-white">تعطيل المحددين</button>
+        <button type="button" onclick="bulkSetSelectedEmployeesActive(true)" class="win-btn bg-emerald-600 text-white">تفعيل المحددين</button>
+        <button type="button" onclick="bulkDeleteSelectedEmployees()" class="win-btn bg-rose-600 text-white">حذف المحددين</button>
+        <span id="adminSelectedEmployeesCount" class="font-bold text-slate-600 mr-auto">المحدد: 0</span>
+      </div>
+
       <div id="employeeFormDrawer" class="hidden p-3 bg-slate-50 border-b border-slate-200">
         <form onsubmit="saveEmployeeFromAdmin(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 items-end">
           <input type="hidden" id="adminEditOriginalId" />
@@ -667,6 +677,7 @@
         <table class="w-full text-right text-xs border-collapse">
           <thead>
             <tr class="bg-slate-200 text-slate-800 border-b border-slate-300">
+              <th class="py-1.5 px-2.5 border-l border-slate-300">تحديد</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">رقم الهوية</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">الرقم الوظيفي</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">الاسم</th>
@@ -798,7 +809,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-700 mb-0.5">الحالة</label>
-          <select id="recStatus" class="win-input w-full font-bold">
+          <select id="recStatus" onchange="clearAttendanceDetailsForNonPresent()" class="win-input w-full font-bold">
             <option value="حضور">حضور</option>
             <option value="غياب">غياب</option>
             <option value="إجازة عادية">إجازة عادية</option>
@@ -942,6 +953,7 @@
     let pendingExcelWorkbook = null;
     let pendingExcelRows = [];
     let pendingExcelEmployees = [];
+    let selectedAdminEmployeeIds = new Set();
 
     // توليد رمز تحقق من 6 خانات (حروف إنجليزية كبيرة وأرقام واضحة)
     function generateRecoveryCode() {
@@ -1809,6 +1821,7 @@
       const waInp = document.getElementById('adminWhatsAppInput'); if (waInp) waInp.value = getAdminWhatsAppNumber();
       updatePendingPwReqBadge();
       const adminRow = `<tr class="bg-indigo-50">
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
         <td class="py-1.5 px-2.5 font-extrabold text-indigo-900 border-l border-slate-200">ادمين</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
         <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">المدير العام</td>
@@ -1821,6 +1834,7 @@
         <td class="py-1.5 px-2.5 text-center"><button type="button" onclick="saveAdminPasswordFromTable()" class="win-btn bg-indigo-700 text-white text-[10px] py-0.5">حفظ السر</button></td>
       </tr>`;
       const empRows = masterDB.users.map(emp => `<tr class="hover:bg-slate-50 ${currentUser && emp.id === currentUser.id ? 'bg-blue-50' : ''}">
+        <td class="py-1.5 px-2.5 border-l border-slate-200 text-center"><input type="checkbox" aria-label="تحديد الموظف ${emp.id}" ${selectedAdminEmployeeIds.has(emp.id) ? 'checked' : ''} onchange="toggleAdminEmployeeSelection('${emp.id}', this.checked)" /></td>
         <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">${emp.id}</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200 font-semibold text-slate-700">${emp.jobNumber || '-'}</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.name || '-'}</td>
@@ -1845,6 +1859,56 @@
         </td>
       </tr>`).join('');
       tbody.innerHTML = adminRow + empRows;
+      updateAdminEmployeeSelectionCount();
+    }
+    function updateAdminEmployeeSelectionCount() {
+      selectedAdminEmployeeIds = new Set([...selectedAdminEmployeeIds].filter(id => masterDB.users.some(u => u.id === id)));
+      const el = document.getElementById('adminSelectedEmployeesCount');
+      if (el) el.textContent = `المحدد: ${selectedAdminEmployeeIds.size}`;
+    }
+    function toggleAdminEmployeeSelection(id, checked) {
+      if (checked) selectedAdminEmployeeIds.add(id); else selectedAdminEmployeeIds.delete(id);
+      updateAdminEmployeeSelectionCount();
+    }
+    function selectAllAdminEmployees(checked) {
+      selectedAdminEmployeeIds = checked ? new Set(masterDB.users.map(u => u.id)) : new Set();
+      renderAdminPanel();
+    }
+    function getSelectedAdminEmployees() {
+      return masterDB.users.filter(u => selectedAdminEmployeeIds.has(u.id));
+    }
+    function bulkEditSelectedEmployee() {
+      const selected = getSelectedAdminEmployees();
+      if (selected.length !== 1) { showToast('اختر موظفاً واحداً فقط للتعديل', 'warning'); return; }
+      editEmployeeInAdmin(selected[0].id);
+    }
+    function bulkSetSelectedEmployeesActive(active) {
+      const selected = getSelectedAdminEmployees();
+      if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل', 'warning'); return; }
+      selected.forEach(emp => { emp.active = active; });
+      appendAuditLog('ACTIVITY', active ? 'تفعيل موظفين محددين' : 'تعطيل موظفين محددين', 'نجاح', selected.map(u => u.id).join(', '));
+      tripleSave(false);
+      renderAdminPanel();
+      showToast(active ? 'تم تفعيل الموظفين المحددين' : 'تم تعطيل الموظفين المحددين', 'success');
+    }
+    function bulkDeleteSelectedEmployees() {
+      const selected = getSelectedAdminEmployees();
+      if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل', 'warning'); return; }
+      const ids = selected.map(u => u.id);
+      openConfirmModal('حذف الموظفين المحددين', `سيتم حذف ${ids.length} موظفاً وكافة سجلاتهم نهائياً. هل تريد المتابعة؟`, () => {
+        masterDB.users = masterDB.users.filter(u => !ids.includes(u.id));
+        ids.forEach(id => { delete masterDB.records[id]; delete masterDB.photos[id]; deletePhotoFromIDB(id); });
+        masterDB.savedUsers = masterDB.savedUsers.filter(u => !ids.includes(u.id));
+        selectedAdminEmployeeIds.clear();
+        if (currentUser && ids.includes(currentUser.id)) {
+          currentUser = masterDB.users[0] || null;
+          if (currentUser) loadEmployeeIntoUI(currentUser);
+        }
+        appendAuditLog('ACTIVITY', 'حذف موظفين محددين', 'نجاح', ids.join(', '));
+        tripleSave(false);
+        renderAdminPanel(); renderSavedUsersList();
+        showToast('تم حذف الموظفين المحددين', 'success');
+      }, { requireAdminPass: true });
     }
     function saveAdminPasswordFromTable() {
       const val = document.getElementById('adminTablePassInput').value.trim();
@@ -2052,19 +2116,23 @@
       const useName = document.getElementById('impColName').checked;
       const useTitle = document.getElementById('impColTitle').checked;
       const useMin = document.getElementById('impColMinistry').checked;
+      const query = (document.getElementById('impSearchInput')?.value || '').trim().toLowerCase();
       const newCount = pendingExcelEmployees.filter(x => x.selected && x.isNew).length;
       const updCount = pendingExcelEmployees.filter(x => x.selected && !x.isNew).length;
       document.getElementById('excelImportSummary').textContent = `المطابق: ${pendingExcelEmployees.length} | المحدد: ${pendingExcelEmployees.filter(x => x.selected).length} (جديد: ${newCount}، تحديث: ${updCount})`;
-      document.getElementById('excelImportPreviewBody').innerHTML = pendingExcelEmployees.length ? pendingExcelEmployees.map((item, i) => `
+      const visibleItems = pendingExcelEmployees
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => !query || `${item.id} ${item.jobNumber || ''} ${item.name || ''} ${item.jobTitle || ''} ${item.ministry || ''}`.toLowerCase().includes(query));
+      document.getElementById('excelImportPreviewBody').innerHTML = visibleItems.length ? visibleItems.map(({ item, index }) => `
         <tr class="${item.selected ? '' : 'opacity-50'}">
-          <td class="py-1 px-2 text-center border-l border-slate-200"><input type="checkbox" ${item.selected ? 'checked' : ''} onchange="window.setExcelImportRowSelected(${i}, this.checked)" /></td>
+          <td class="py-1 px-2 text-center border-l border-slate-200"><input type="checkbox" ${item.selected ? 'checked' : ''} onchange="window.setExcelImportRowSelected(${index}, this.checked)" /></td>
           <td class="py-1 px-2 font-bold border-l border-slate-200">${item.id}</td>
           <td class="py-1 px-2 border-l border-slate-200">${useName ? (item.name || '-') : '—'}</td>
           <td class="py-1 px-2 border-l border-slate-200">${useTitle ? (item.jobTitle || '-') : '—'}</td>
           <td class="py-1 px-2 border-l border-slate-200">${useMin ? (item.ministry || '-') : '—'}</td>
           <td class="py-1 px-2 font-bold ${item.isNew ? 'text-emerald-700' : 'text-blue-700'}">${item.isNew ? 'جديد' : 'تحديث'}</td>
         </tr>
-      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">غيّر عمود الهوية أو ورقة العمل لتحديد الصفوف يدوياً</td></tr>`;
+      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">${pendingExcelEmployees.length ? 'لا توجد نتائج مطابقة للبحث' : 'غيّر عمود الهوية أو ورقة العمل لتحديد الصفوف يدوياً'}</td></tr>`;
     }
     function setExcelImportRowSelected(index, checked) {
       if (pendingExcelEmployees[index]) pendingExcelEmployees[index].selected = checked;
@@ -2273,6 +2341,16 @@
       renderAttendanceTable();
       recalculateKPIs();
       prefillFormFromLastRecord();
+      setAttendanceTimeToDeviceNow();
+    }
+
+    function setAttendanceTimeToDeviceNow() {
+      const field = document.getElementById('recTime');
+      if (!field) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      field.value = `${hh}:${mm}`;
     }
 
     function syncCurrentEmployeeMeta() {
@@ -2364,6 +2442,15 @@
       const g = parseFloat(document.getElementById('recGoAmount').value) || 0;
       const r = parseFloat(document.getElementById('recReturnAmount').value) || 0;
       document.getElementById('recTotalAmount').value = (g + r).toFixed(2).replace(/\.00$/, '');
+    }
+    function clearAttendanceDetailsForNonPresent() {
+      const status = normalizeStatus(document.getElementById('recStatus').value);
+      if (status === 'حضور') return;
+      ['recTime', 'recLateThreshold', 'recFrom', 'recTo', 'recWorkPlace',
+       'recGoAmount', 'recReturnAmount', 'recTotalAmount', 'recNotes'].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+      });
     }
     function saveAttendanceRecord(e) {
       e.preventDefault(); if (!currentUser) return;
@@ -2859,6 +2946,11 @@
       saveAdminPasswordFromTable,
       toggleEmployeePermission,
       bulkSetPermissions,
+      selectAllAdminEmployees,
+      toggleAdminEmployeeSelection,
+      bulkEditSelectedEmployee,
+      bulkSetSelectedEmployeesActive,
+      bulkDeleteSelectedEmployees,
       switchToEmployee,
       editEmployeeInAdmin,
       toggleEmployeeActive,
@@ -2891,6 +2983,7 @@
       selectComboItem,
       deleteComboItem,
       calcFormRowTotal,
+      clearAttendanceDetailsForNonPresent,
       saveAttendanceRecord,
       exportToExcel,
       handleExcelImport,
