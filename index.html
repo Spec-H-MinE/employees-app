@@ -873,6 +873,32 @@
             <label for="monthFilterSelect" class="text-[11px] font-bold text-slate-700">الشهر:</label>
             <select id="monthFilterSelect" onchange="onMonthFilterChange(this.value)" class="win-input font-bold py-1"></select>
           </div>
+          <div id="statusFilterBar" class="flex flex-wrap items-center gap-2 text-[11px] font-bold no-print">
+            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-800">
+              <input type="checkbox" id="fltAll" checked onchange="toggleAllStatusFilters(this.checked)" />
+              <span>جميعها</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-emerald-800">
+              <input type="checkbox" class="status-filter-cb" value="حضور" checked onchange="onStatusFilterChange()" />
+              <span>حضور (<span id="cnt_حضور">0</span>)</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-rose-800">
+              <input type="checkbox" class="status-filter-cb" value="غياب" checked onchange="onStatusFilterChange()" />
+              <span>غياب (<span id="cnt_غياب">0</span>)</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-orange-800">
+              <input type="checkbox" class="status-filter-cb" value="إجازة عادية" checked onchange="onStatusFilterChange()" />
+              <span>إجازة عادية (<span id="cnt_إجازة عادية">0</span>)</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-sky-800">
+              <input type="checkbox" class="status-filter-cb" value="إجازة رسمية" checked onchange="onStatusFilterChange()" />
+              <span>إجازة رسمية (<span id="cnt_إجازة رسمية">0</span>)</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-orange-600">
+              <input type="checkbox" class="status-filter-cb" value="إجازة طارئة" checked onchange="onStatusFilterChange()" />
+              <span>إجازة طارئة (<span id="cnt_إجازة طارئة">0</span>)</span>
+            </label>
+          </div>
         </div>
         <div class="flex items-center gap-1.5 no-print">
           <button type="button" id="btnDeleteSelectedMonth" onclick="confirmDeleteSelectedMonth()" class="win-btn bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 text-[11px] py-1">
@@ -935,6 +961,7 @@
 
     let masterDB = {
       adminPassword: DEFAULT_ADMIN_PASS,
+      managementPassword: DEFAULT_ADMIN_PASS,
       lateThreshold: '09:00',
       users: [],
       records: {},
@@ -1277,6 +1304,38 @@
       return `${ARABIC_MONTHS[m - 1] || ''} ${y}`;
     }
 
+    let activeStatusFilters = new Set(['حضور', 'غياب', 'إجازة عادية', 'إجازة رسمية', 'إجازة طارئة']);
+
+    function updateStatusFilterCounts(monthRecords) {
+      const counts = { 'حضور': 0, 'غياب': 0, 'إجازة عادية': 0, 'إجازة رسمية': 0, 'إجازة طارئة': 0 };
+      (monthRecords || []).forEach(r => {
+        const st = normalizeStatus(r.status);
+        if (counts[st] !== undefined) counts[st]++;
+      });
+      Object.keys(counts).forEach(k => {
+        const el = document.getElementById(`cnt_${k}`);
+        if (el) el.textContent = String(counts[k]);
+      });
+    }
+
+    function toggleAllStatusFilters(checked) {
+      const cbs = document.querySelectorAll('.status-filter-cb');
+      activeStatusFilters = new Set();
+      cbs.forEach(cb => {
+        cb.checked = checked;
+        if (checked) activeStatusFilters.add(cb.value);
+      });
+      renderAttendanceTable();
+    }
+
+    function onStatusFilterChange() {
+      const cbs = Array.from(document.querySelectorAll('.status-filter-cb'));
+      activeStatusFilters = new Set(cbs.filter(cb => cb.checked).map(cb => cb.value));
+      const allCb = document.getElementById('fltAll');
+      if (allCb) allCb.checked = cbs.every(cb => cb.checked);
+      renderAttendanceTable();
+    }
+
     function getFilteredRecords(empId) {
       const all = getEmployeeRecords(empId);
       if (!selectedMonthKey || selectedMonthKey === 'ALL') return all;
@@ -1545,7 +1604,7 @@
       const cleanup = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); okBtn.onclick = null; cancelBtn.onclick = null; };
       okBtn.onclick = () => {
         if (options.requireAdminPass) {
-          const expected = masterDB.adminPassword || DEFAULT_ADMIN_PASS;
+          const expected = masterDB.managementPassword || masterDB.adminPassword || DEFAULT_ADMIN_PASS;
           if (passInput.value !== expected) {
             showToast('كلمة مرور الأدمن غير صحيحة', 'error');
             return;
@@ -1630,6 +1689,7 @@
     function mergeIntoMasterDB(data) {
       if (!data || typeof data !== 'object') return;
       if (typeof data.adminPassword === 'string' && data.adminPassword) masterDB.adminPassword = data.adminPassword;
+      if (typeof data.managementPassword === 'string' && data.managementPassword) masterDB.managementPassword = data.managementPassword;
       if (typeof data.lateThreshold === 'string' && data.lateThreshold) masterDB.lateThreshold = normalizeHHMM(data.lateThreshold);
       if (Array.isArray(data.users)) {
         masterDB.users = data.users.map(u => ({
@@ -1858,7 +1918,20 @@
           </div>
         </td>
       </tr>`).join('');
-      tbody.innerHTML = adminRow + empRows;
+      const mgmtRow = `<tr class="bg-indigo-50/70">
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 font-extrabold text-indigo-900 border-l border-slate-200">الإدارة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">كلمة مرور الإدارة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">الحذف والإجراءات الحساسة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">لوحة التحكم</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">مستقلة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">تأكيد</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200"><input type="password" id="adminMgmtPassInput" value="${masterDB.managementPassword || DEFAULT_ADMIN_PASS}" class="win-input w-28 py-0.5" /></td>
+        <td class="py-1.5 px-2.5 text-center"><button type="button" onclick="saveAdminManagementPasswordFromTable()" class="win-btn bg-indigo-700 text-white text-[10px] py-0.5">حفظ السر</button></td>
+      </tr>`;
+      tbody.innerHTML = adminRow + mgmtRow + empRows;
       updateAdminEmployeeSelectionCount();
     }
     function updateAdminEmployeeSelectionCount() {
@@ -1915,6 +1988,13 @@
       if (!val) { showToast('لا يمكن ترك كلمة مرور الأدمن فارغة', 'warning'); return; }
       masterDB.adminPassword = val;
       appendAuditLog('ACTIVITY', 'تغيير كلمة مرور الأدمن', 'نجاح', 'تم التحديث');
+      tripleSave(true);
+    }
+    function saveAdminManagementPasswordFromTable() {
+      const val = document.getElementById('adminMgmtPassInput').value.trim();
+      if (!val) { showToast('لا يمكن ترك كلمة مرور الإدارة فارغة', 'warning'); return; }
+      masterDB.managementPassword = val;
+      appendAuditLog('ACTIVITY', 'تغيير كلمة مرور الإدارة', 'نجاح', 'تم التحديث');
       tripleSave(true);
     }
     function toggleEmployeePermission(id, perm, checked) {
@@ -2396,11 +2476,41 @@
     }
     async function saveCroppedPhoto() {
       if (!currentUser || !photoState.rawSrc) return;
-      const src = photoState.rawSrc;
-      masterDB.photos[currentUser.id] = src; await savePhotoToIDB(currentUser.id, src);
-      appendAuditLog('ACTIVITY', 'حفظ صورة موظف', 'نجاح', currentUser.id);
-      await tripleSave(false);
-      showToast('تم حفظ الصورة', 'success');
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = async () => {
+        const size = 240;
+        const scaleFactor = size / 120;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, size, size);
+
+        const drawW = 120 * photoState.zoom * scaleFactor;
+        const drawH = (img.naturalHeight / (img.naturalWidth || 1)) * drawW;
+        const dx = (size / 2) + (photoState.offsetX * scaleFactor) - (drawW / 2);
+        const dy = (size / 2) + (photoState.offsetY * scaleFactor) - (drawH / 2);
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+
+        const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        photoState.rawSrc = croppedDataUrl;
+        photoState.zoom = 1;
+        photoState.offsetX = 0;
+        photoState.offsetY = 0;
+        document.getElementById('photoZoomSlider').value = 1;
+        document.getElementById('zoomValueLabel').textContent = '100%';
+        const previewEl = document.getElementById('empPhotoPreview');
+        if (previewEl) { previewEl.src = croppedDataUrl; applyPhotoTransform(); }
+
+        masterDB.photos[currentUser.id] = croppedDataUrl;
+        await savePhotoToIDB(currentUser.id, croppedDataUrl);
+        appendAuditLog('ACTIVITY', 'حفظ وقص صورة موظف', 'نجاح', currentUser.id);
+        await tripleSave(false);
+        showToast('تم قص الصورة وحفظها بنجاح', 'success');
+      };
+      img.src = photoState.rawSrc;
     }
     async function clearEmployeePhoto() {
       if (!currentUser) return;
@@ -2445,7 +2555,7 @@
     }
     function clearAttendanceDetailsForNonPresent() {
       const status = normalizeStatus(document.getElementById('recStatus').value);
-      if (status === 'حضور') return;
+      if (status === 'حضور') { setAttendanceTimeToDeviceNow(); return; }
       ['recTime', 'recLateThreshold', 'recFrom', 'recTo', 'recWorkPlace',
        'recGoAmount', 'recReturnAmount', 'recTotalAmount', 'recNotes'].forEach(id => {
         const field = document.getElementById(id);
@@ -2551,7 +2661,9 @@
     function renderAttendanceTable() {
       const tbody = document.getElementById('attendanceTableBody');
       if (!currentUser) { tbody.innerHTML = ''; return; }
-      const records = getFilteredRecords(currentUser.id);
+      const monthRecords = getFilteredRecords(currentUser.id);
+      updateStatusFilterCounts(monthRecords);
+      const records = monthRecords.filter(r => activeStatusFilters.has(normalizeStatus(r.status)));
       const canEdit = canCurrentUserEdit();
       const canDelete = canCurrentUserDelete();
       let goSum = 0, retSum = 0, totSum = 0;
@@ -2943,7 +3055,10 @@
       openAddEmployeeModal,
       saveEmployeeFromAdmin,
       closeEmployeeFormDrawer,
+      toggleAllStatusFilters,
+      onStatusFilterChange,
       saveAdminPasswordFromTable,
+      saveAdminManagementPasswordFromTable,
       toggleEmployeePermission,
       bulkSetPermissions,
       selectAllAdminEmployees,
