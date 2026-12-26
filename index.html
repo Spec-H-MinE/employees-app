@@ -1601,14 +1601,22 @@
 
     async function runStartupBootSequence() {
       const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-      setSplashProgress(15, 'جاري تهيئة النظام...');
+      setSplashProgress(10, 'جاري تهيئة النظام...');
       await sleep(80);
+
+      // Load a local/server copy first as a safe offline fallback, then prefer the cloud copy.
       await loadLocalOrApiDB();
-      setSplashProgress(70, 'تحميل البيانات المحلية...');
+      setSplashProgress(55, 'جاري الاتصال بالسحابة وجلب قاعدة البيانات الموحدة...');
+
+      // Never upload local data during startup. Cloud is read-only here; if unavailable,
+      // the already-loaded local backup remains untouched and the app continues offline.
+      const cloudLoaded = await loadFromCloudSupabase(false, 15000);
+      setSplashProgress(85, cloudLoaded ? 'تم تحميل بيانات السحابة...' : 'تعذر الوصول للسحابة؛ سيتم استخدام النسخة المحلية الاحتياطية...');
       await sleep(80);
+
       renderSavedUsersList();
       updatePendingPwReqBadge();
-      setSplashProgress(100, 'جاهز!');
+      setSplashProgress(100, cloudLoaded ? 'تم تحميل البيانات السحابية بنجاح' : 'جاهز بالبيانات المحلية');
       await sleep(180);
       document.getElementById('splashLoader').classList.add('fade-out');
     }
@@ -1640,10 +1648,15 @@
       }
     }
 
-    async function loadFromCloudSupabase(showFeedback = false) {
+    async function loadFromCloudSupabase(showFeedback = false, timeoutMs = 15000) {
+      let cloudTimer = null;
       try {
         setCloudBadge('السحابة: جاري الجلب...', 'bg-amber-950/60 border-amber-500/70 text-amber-300');
-        const { data, error } = await supabase.from('app_state').select('data, updated_at').eq('id', 'main_db').maybeSingle();
+        const cloudController = new AbortController();
+        cloudTimer = setTimeout(() => cloudController.abort(), timeoutMs);
+        const { data, error } = await supabase.from('app_state').select('data, updated_at').eq('id', 'main_db').maybeSingle().abortSignal(cloudController.signal);
+        clearTimeout(cloudTimer);
+        cloudTimer = null;
         if (error) {
           setCloudBadge('السحابة: خطأ', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
           if (showFeedback) showToast('فشل الجلب من السحابة: ' + error.message, 'error');
@@ -1668,6 +1681,7 @@
         if (showFeedback) showToast('تم جلب البيانات من السحابة بنجاح', 'success');
         return true;
       } catch {
+        if (cloudTimer) clearTimeout(cloudTimer);
         setCloudBadge('السحابة: غير متصل', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
         if (showFeedback) showToast('تعذر الجلب من السحابة', 'error');
         return false;
