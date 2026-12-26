@@ -105,6 +105,12 @@
       transition: all 0.15s;
     }
 
+    /* إظهار أول موظفين فقط في قائمة لوحة التحكم مع سكرول بار */
+    .admin-users-scroll {
+      max-height: 152px;
+      overflow-y: auto;
+    }
+
     @media print {
       @page { size: A4 landscape; margin: 8mm; }
       body { background: #fff !important; color: #000 !important; font-size: 10px !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -177,7 +183,7 @@
   <!-- إشعارات Toast -->
   <div id="toastContainer" class="fixed bottom-4 left-4 z-[95] flex flex-col gap-2 no-print max-w-sm"></div>
 
-  <!-- مربع تأكيد (دائماً في المقدمة z-[90]) -->
+  <!-- مربع تأكيد -->
   <div id="confirmModal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/55 p-4 no-print">
     <div class="win-window win-draggable max-w-md w-full overflow-hidden">
       <div class="win-titlebar">
@@ -186,8 +192,8 @@
       <div class="p-4">
         <p id="confirmMessage" class="text-xs text-slate-700 mb-3 leading-relaxed"></p>
         <div id="confirmAdminPassBox" class="hidden mb-3">
-          <label class="block text-[11px] font-bold text-rose-800 mb-1">كلمة مرور الأدمن للتأكيد:</label>
-          <input type="password" id="confirmAdminPassInput" class="win-input w-full" placeholder="أدخل كلمة مرور الأدمن" />
+          <label class="block text-[11px] font-bold text-rose-800 mb-1">كلمة مرور الإدارة / المدير العام للتأكيد:</label>
+          <input type="password" id="confirmAdminPassInput" class="win-input w-full" placeholder="أدخل كلمة المرور" />
         </div>
         <div class="flex items-center justify-end gap-2">
           <button type="button" id="confirmCancelBtn" class="win-btn border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800">إلغاء</button>
@@ -197,7 +203,32 @@
     </div>
   </div>
 
-  <!-- نافذة تنبيه رمز التحقق لمرة واحدة -->
+  <!-- نافذة استعادة كلمة سر المدير العام بالرمز الثابت -->
+  <div id="superAdminRecoveryModal" class="fixed inset-0 z-[88] hidden items-center justify-center bg-slate-900/60 p-4 no-print">
+    <div class="win-window win-draggable max-w-md w-full overflow-hidden">
+      <div class="win-titlebar">
+        <h3 class="text-xs font-extrabold">نسيت كلمة السر — المدير العام</h3>
+        <button type="button" onclick="closeSuperAdminRecoveryModal()" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">×</button>
+      </div>
+      <form onsubmit="handleSuperAdminRecovery(event)" class="p-4 space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">رمز التحقق الثابت للمدير العام</label>
+          <input type="password" id="superAdminRecoveryCodeInput" required class="win-input w-full font-bold" placeholder="أدخل رمز التحقق الخاص بالمدير العام" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">كلمة المرور الجديدة للمدير العام</label>
+          <input type="password" id="superAdminNewPassInput" required class="win-input w-full" placeholder="أدخل كلمة المرور الجديدة" />
+        </div>
+        <p id="superAdminRecoveryMsg" class="hidden text-[11px] font-bold"></p>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeSuperAdminRecoveryModal()" class="win-btn border-slate-300 bg-slate-100 text-slate-800">إلغاء</button>
+          <button type="submit" class="win-btn bg-indigo-700 hover:bg-indigo-800 text-white">تعيين كلمة السر</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة تنبيه رمز التحقق لمرة واحدة (للموظفين) -->
   <div id="recoveryCodeAlertModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/60 p-4 no-print">
     <div class="win-window win-draggable max-w-md w-full overflow-hidden">
       <div class="win-titlebar">
@@ -220,7 +251,7 @@
   <div id="passwordModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/55 p-4 no-print">
     <div class="win-window win-draggable max-w-md w-full overflow-hidden">
       <div class="win-titlebar">
-        <h3 class="text-xs font-extrabold">تغيير / استعادة كلمة المرور</h3>
+        <h3 class="text-xs font-extrabold">تغيير / استعادة كلمة المرور (الموظفون)</h3>
         <button type="button" onclick="closePasswordModal()" class="w-6 h-6 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">×</button>
       </div>
       <div class="p-4 space-y-3">
@@ -229,7 +260,6 @@
           <button type="button" id="pwTabForgotBtn" onclick="switchPasswordTab('forgot')" class="win-btn bg-transparent text-slate-700 text-[11px] py-1">نسيت كلمة المرور</button>
         </div>
 
-        <!-- تبويب تغيير كلمة المرور -->
         <form id="pwChangeForm" onsubmit="handleEmployeeChangePassword(event)" class="space-y-2.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رقم الهوية (9 أرقام)</label>
@@ -250,7 +280,6 @@
           </div>
         </form>
 
-        <!-- تبويب نسيت كلمة المرور -->
         <div id="pwForgotPane" class="hidden space-y-2.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رقم الهوية (9 أرقام)</label>
@@ -281,7 +310,7 @@
     </div>
   </div>
 
-  <!-- نافذة طلبات إعادة تعيين كلمة المرور (أدمن) -->
+  <!-- نافذة طلبات إعادة تعيين كلمة المرور -->
   <div id="passwordRequestsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
     <div class="win-window win-draggable max-w-4xl w-full overflow-hidden max-h-[85vh] flex flex-col">
       <div class="win-titlebar">
@@ -294,7 +323,6 @@
             <tr>
               <th class="py-1.5 px-2 border-l border-slate-300">التاريخ</th>
               <th class="py-1.5 px-2 border-l border-slate-300">رقم الهوية</th>
-              <th class="py-1.5 px-2 border-l border-slate-300">الرقم الوظيفي</th>
               <th class="py-1.5 px-2 border-l border-slate-300">الاسم</th>
               <th class="py-1.5 px-2 border-l border-slate-300">ملاحظة الموظف</th>
               <th class="py-1.5 px-2 border-l border-slate-300">الحالة</th>
@@ -322,7 +350,7 @@
     </div>
   </div>
 
-  <!-- نافذة سجل الحركات والدخول (أدمن) -->
+  <!-- نافذة سجل الحركات والدخول -->
   <div id="auditLogModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
     <div class="win-window win-draggable max-w-5xl w-full overflow-hidden max-h-[90vh] flex flex-col">
       <div class="win-titlebar">
@@ -360,7 +388,7 @@
     </div>
   </div>
 
-  <!-- نافذة استيراد Excel المؤقت للموظفين (أدمن) -->
+  <!-- نافذة استيراد Excel المؤقت للموظفين -->
   <div id="excelEmployeesImportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
     <div class="win-window win-draggable max-w-5xl w-full overflow-hidden max-h-[90vh] flex flex-col">
       <div class="win-titlebar">
@@ -394,6 +422,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="impSearchInput" oninput="renderExcelImportPreview()" placeholder="بحث بالاسم أو الهوية أو الرقم الوظيفي..." class="win-input w-56 text-[11px]" />
+            <button type="button" onclick="saveExcelImportPreset()" class="win-btn bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] py-0.5">حفظ التنسيق</button>
+            <button type="button" onclick="resetExcelImportPreset()" class="win-btn bg-slate-500 hover:bg-slate-600 text-white text-[11px] py-0.5">تصفير التنسيق</button>
             <button type="button" onclick="selectVisibleExcelImportRows(true)" class="win-btn bg-blue-600 hover:bg-blue-700 text-white text-[11px] py-0.5">تحديد النتائج الظاهرة</button>
             <div id="excelImportSummary" class="text-[11px] font-extrabold text-blue-800"></div>
           </div>
@@ -421,7 +451,7 @@
     </div>
   </div>
 
-  <!-- نافذة حذف سجلات الحضور والانصراف الجماعي (أدمن) -->
+  <!-- نافذة حذف سجلات الحضور والانصراف الجماعي -->
   <div id="bulkDeleteRecordsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
     <div class="win-window win-draggable max-w-2xl w-full overflow-hidden max-h-[85vh] flex flex-col">
       <div class="win-titlebar">
@@ -484,17 +514,11 @@
         <button type="button" onclick="tripleSave(true)" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white">حفظ (UserDB)</button>
         <button type="button" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white">حفظ سحابة</button>
         <button type="button" onclick="toggleAdminPanel()" id="btnToggleAdmin" class="hidden win-btn bg-indigo-600 hover:bg-indigo-700 text-white">لوحة الأدمن</button>
-        <button type="button" onclick="window.print()" class="win-btn bg-cyan-700 hover:bg-cyan-800 text-white">طباعة</button>
+        <button type="button" onclick="handleHeaderPrintClick()" class="win-btn bg-cyan-700 hover:bg-cyan-800 text-white">طباعة</button>
         <button type="button" onclick="openAdminWhatsApp()" title="التواصل مع الأدمن على واتساب" class="win-btn bg-green-600 hover:bg-green-700 text-white inline-flex items-center gap-1">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.49 0 .16 5.33.16 11.89c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.87 11.87 0 0 0 5.72 1.46h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.43-8.43zM12.05 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.27c0-5.45 4.44-9.89 9.91-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.9-9.89 9.9zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>
           <span>واتساب الأدمن</span>
         </button>
-        <!--<button type="button" onclick="createAppShortcut()" title="إنشاء اختصار للتطبيق بالأيقونة المدمجة" class="win-btn bg-slate-700 hover:bg-slate-600 text-white inline-flex items-center gap-1">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
-          <span id="shortcutBtnLabel">اختصار</span>
-        </button> -->
         <button type="button" onclick="openPasswordModal('change')" class="win-btn bg-amber-500 hover:bg-amber-600 text-slate-950 inline-flex items-center gap-1">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span>تغيير كلمة المرور</span>
         </button>
         <button type="button" onclick="logout()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white">خروج</button>
@@ -510,16 +534,9 @@
           <div>
             <div class="flex items-center justify-between gap-2 mb-3">
               <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">تسجيل الدخول للنظام</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="openAdminWhatsApp()" class="px-2.5 py-1 rounded-full bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
-                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.49 0 .16 5.33.16 11.89c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.87 11.87 0 0 0 5.72 1.46h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.43-8.43zM12.05 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.27c0-5.45 4.44-9.89 9.91-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.9-9.89 9.9z"/></svg>
-                  <span>واتساب الأدمن</span>
-                </button>
-               <!-- <button type="button" onclick="createAppShortcut()" class="px-2.5 py-1 rounded-full bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
-                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
-                  <span>اختصار</span>
-                </button>-->
-              </div>
+              <button type="button" onclick="openAdminWhatsApp()" class="px-2.5 py-1 rounded-full bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+                <span>واتساب الأدمن</span>
+              </button>
             </div>
             <h2 class="text-2xl font-extrabold text-slate-900 mb-1.5">أهلاً بك في نظام المواصلات</h2>
             <p id="loginGateStatus" class="text-xs text-emerald-700 font-bold mb-5">جاري فحص البيانات — شاشة الدخول متاحة مباشرة.</p>
@@ -527,14 +544,15 @@
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
               <div>
                 <label for="loginUsername" class="block text-xs font-extrabold text-slate-800 mb-1.5">اسم المستخدم (رقم الهوية - 9 أرقام)</label>
-                <input type="text" id="loginUsername" placeholder="مثال: 401234567 أو ادمين" class="w-full rounded-xl border-2 border-slate-300 disabled:bg-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 px-3.5 py-2.5 text-sm outline-none transition" />
+                <input type="text" id="loginUsername" placeholder="مثال: 401234567 أو ادمين أو ادارة" class="w-full rounded-xl border-2 border-slate-300 disabled:bg-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 px-3.5 py-2.5 text-sm outline-none transition" />
                 <p id="loginWarning" class="hidden text-xs font-bold text-rose-600 mt-1"></p>
               </div>
               <div>
                 <label for="loginPassword" class="block text-xs font-extrabold text-slate-800 mb-1.5">كلمة المرور <span class="font-normal text-slate-400">(تقبل الفارغة للموظف)</span></label>
                 <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور" class="w-full rounded-xl border border-slate-300 disabled:bg-slate-100 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 px-3.5 py-2.5 text-sm outline-none transition" />
-                <div class="mt-1.5 flex justify-end">
-                  <button type="button" onclick="openPasswordModal('change')" class="text-[11px] font-bold text-blue-700 hover:underline">تغيير كلمة المرور / نسيت كلمة المرور</button>
+                <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="openSuperAdminRecoveryModal()" class="text-[11px] font-extrabold text-indigo-700 hover:underline">نسيت كلمة السر (المدير العام)</button>
+                  <button type="button" onclick="openPasswordModal('change')" class="text-[11px] font-bold text-blue-700 hover:underline">تغيير / نسيت كلمة المرور (الموظفون)</button>
                 </div>
               </div>
               <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
@@ -596,14 +614,14 @@
     <!-- ==================== لوحة تحكم الأدمن ==================== -->
     <section id="adminPanelSection" class="hidden win-window overflow-hidden no-print">
       <div class="win-titlebar flex-wrap gap-2">
-        <span class="text-xs font-extrabold">لوحة تحكم المدير (ادمين)</span>
+        <span id="adminPanelTitle" class="text-xs font-extrabold">لوحة تحكم المدير العام (ادمين)</span>
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="openPasswordRequestsModal()" class="win-btn bg-orange-500 hover:bg-orange-600 text-white text-[11px] py-0.5 flex items-center gap-1">
             <span>طلبات كلمة المرور</span>
             <span id="pendingPwReqBadge" class="px-1.5 py-0 rounded-full bg-white text-orange-700 text-[10px] font-extrabold">0</span>
           </button>
           <button type="button" onclick="openAuditLogModal()" class="win-btn bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] py-0.5">سجل الحركات والدخول</button>
-          <button type="button" onclick="openBulkDeleteRecordsModal()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white text-[11px] py-0.5">حذف سجلات موظفين</button>
+          <button type="button" id="btnBannerBulkDeleteRecords" onclick="openBulkDeleteRecordsModal()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white text-[11px] py-0.5">حذف سجلات موظفين</button>
           <label class="win-btn bg-teal-600 hover:bg-teal-700 text-white text-[11px] py-0.5 cursor-pointer">
             استيراد موظفين Excel
             <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelEmployeesFile(event)" class="hidden" />
@@ -612,7 +630,45 @@
         </div>
       </div>
 
-      <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <!-- قسم إدارة المدير العام وأدمن الإدارة وصلاحيات الـ Checkboxes -->
+      <div id="superAdminRoleControls" class="p-3 bg-indigo-50/70 border-b-2 border-indigo-300 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-extrabold text-indigo-950">صلاحيات أدمن الإدارة (تحكم حصري للمدير العام):</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="font-bold text-slate-700">الشرط الحسابي للهدف:</label>
+            <input type="number" id="goalThresholdInput" min="1" max="31" value="16" onchange="updateGlobalGoalThreshold(this.value)" class="win-input w-16 font-extrabold text-center" />
+            <button type="button" onclick="applyGoalVisibilityExceptSelected(true)" class="win-btn bg-teal-700 hover:bg-teal-800 text-white text-[11px] py-0.5">إظهار للجميع ما عدا المحددين</button>
+            <button type="button" onclick="applyGoalVisibilityExceptSelected(false)" class="win-btn bg-slate-700 hover:bg-slate-800 text-white text-[11px] py-0.5">إخفاء للجميع ما عدا المحددين</button>
+            <button type="button" onclick="applyGoalVisibilityToSelected(true)" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] py-0.5">إظهار الهدف للمحددين</button>
+            <button type="button" onclick="applyGoalVisibilityToSelected(false)" class="win-btn bg-slate-600 hover:bg-slate-700 text-white text-[11px] py-0.5">إخفاء الهدف للمحددين</button>
+          </div>
+        </div>
+
+        <div id="subAdminPermsCheckboxes" class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2.5 rounded border border-indigo-200 font-bold text-[11px] text-slate-800">
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEdit" onchange="toggleSubAdminPerm('canEdit', this.checked)" /><span>تعديل السجلات</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canDelete" onchange="toggleSubAdminPerm('canDelete', this.checked)" /><span>حذف السجل</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canBulkDelete" onchange="toggleSubAdminPerm('canBulkDelete', this.checked)" /><span>حذف المحددين</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canBulkDeleteRecords" onchange="toggleSubAdminPerm('canBulkDeleteRecords', this.checked)" /><span>حذف سجلات موظفين</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canPrint" onchange="toggleSubAdminPerm('canPrint', this.checked)" /><span>طباعة التقارير</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canImportExcel" onchange="toggleSubAdminPerm('canImportExcel', this.checked)" /><span>استيراد Excel</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canExportExcel" onchange="toggleSubAdminPerm('canExportExcel', this.checked)" /><span>تصدير Excel</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canViewLogs" onchange="toggleSubAdminPerm('canViewLogs', this.checked)" /><span>سجل الحركة والدخول</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManageEmployeePerms" onchange="toggleSubAdminPerm('canManageEmployeePerms', this.checked)" /><span>منح صلاحيات الموظفين</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManagePasswordRequests" onchange="toggleSubAdminPerm('canManagePasswordRequests', this.checked)" /><span>إدارة طلبات كلمة المرور</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditAttendanceTime" onchange="toggleSubAdminPerm('canEditAttendanceTime', this.checked)" /><span>ساعة الحضور</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditLateThreshold" onchange="toggleSubAdminPerm('canEditLateThreshold', this.checked)" /><span>ساعة التأخير</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canView" onchange="toggleSubAdminPerm('canView', this.checked)" /><span>العرض والوصول</span></label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded border border-indigo-200">
+          <span class="font-bold text-indigo-900">كلمة سر أدمن الإدارة:</span>
+          <input type="password" id="subAdminPasswordInput" class="win-input w-40 py-0.5" placeholder="كلمة سر أدمن الإدارة" />
+          <button type="button" onclick="saveSubAdminPassword()" class="win-btn bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] py-0.5">حفظ سر أدمن الإدارة</button>
+        </div>
+      </div>
+
+      <!-- فاصل خط/إطار بين إدارة الأدمن وقائمة التحكم بالمستخدمين -->
+      <div class="px-3 py-2 bg-slate-100 border-y-2 border-slate-400 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="bulkSetPermissions(true, null)" class="win-btn bg-blue-100 hover:bg-blue-200 text-blue-900 text-[10px] py-0.5">تفعيل التعديل للجميع</button>
           <button type="button" onclick="bulkSetPermissions(false, null)" class="win-btn bg-slate-200 hover:bg-slate-300 text-slate-800 text-[10px] py-0.5">تعطيل التعديل للجميع</button>
@@ -629,6 +685,7 @@
         </div>
       </div>
 
+      <!-- شريط أدوات قائمة المستخدمين: البحث بالهوية والاسم قبل زر تصدير المحددين Excel -->
       <div class="px-3 py-2 border-b border-slate-200 bg-white flex flex-wrap items-center gap-1.5 text-[11px]">
         <button type="button" onclick="selectAllAdminEmployees(true)" class="win-btn bg-blue-100 text-blue-900">تحديد الكل</button>
         <button type="button" onclick="selectAllAdminEmployees(false)" class="win-btn bg-slate-200 text-slate-800">إلغاء تحديد الكل</button>
@@ -636,6 +693,7 @@
         <button type="button" onclick="bulkSetSelectedEmployeesActive(false)" class="win-btn bg-slate-700 text-white">تعطيل المحددين</button>
         <button type="button" onclick="bulkSetSelectedEmployeesActive(true)" class="win-btn bg-emerald-600 text-white">تفعيل المحددين</button>
         <button type="button" onclick="bulkDeleteSelectedEmployees()" class="win-btn bg-rose-600 text-white">حذف المحددين</button>
+        <input type="text" id="adminEmployeeSearchInput" oninput="renderAdminPanel()" placeholder="بحث بالهوية أو الاسم..." class="win-input w-48 text-[11px] py-1" />
         <button type="button" onclick="exportSelectedEmployeesToExcel()" class="win-btn bg-emerald-700 text-white">تصدير المحددين Excel</button>
         <span id="adminSelectedEmployeesCount" class="font-bold text-slate-600 mr-auto">المحدد: 0</span>
       </div>
@@ -674,9 +732,10 @@
         </form>
       </div>
 
-      <div class="overflow-x-auto">
+      <!-- قائمة الموظفين مع سكرول بار (تظهر أول صفين تقريباً) -->
+      <div class="overflow-x-auto admin-users-scroll border border-slate-300 m-2 rounded">
         <table class="w-full text-right text-xs border-collapse">
-          <thead>
+          <thead class="sticky top-0 z-10">
             <tr class="bg-slate-200 text-slate-800 border-b border-slate-300">
               <th class="py-1.5 px-2.5 border-l border-slate-300">تحديد</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">رقم الهوية</th>
@@ -686,6 +745,7 @@
               <th class="py-1.5 px-2.5 border-l border-slate-300">مكان العمل</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">الحالة</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">الصلاحيات</th>
+              <th class="py-1.5 px-2.5 border-l border-slate-300">الهدف</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">رمز التحقق</th>
               <th class="py-1.5 px-2.5 border-l border-slate-300">كلمة المرور</th>
               <th class="py-1.5 px-2.5 text-center">إجراءات</th>
@@ -752,7 +812,7 @@
     </section>
 
     <!-- ==================== المؤشرات الإحصائية ==================== -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+    <section id="kpiGridSection" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
       <div class="win-window p-2 text-center">
         <div class="text-[10px] font-bold text-slate-600">أيام الشهر</div>
         <div id="kpiMonthWorkDays" class="text-xl font-extrabold text-slate-900">0</div>
@@ -773,12 +833,12 @@
         <div class="text-[10px] font-bold text-indigo-700">الكلية</div>
         <div id="kpiTotalLoggedDays" class="text-xl font-extrabold text-indigo-800">0</div>
       </div>
-      <div class="win-window p-2 text-center bg-amber-50 border-amber-200">
-        <div class="text-[10px] font-bold text-amber-800">المتبقي لـ 16</div>
+      <div id="kpiRemainingCard" class="win-window p-2 text-center bg-amber-50 border-amber-200">
+        <div id="kpiRemainingLabel" class="text-[10px] font-bold text-amber-800">المتبقي لـ 16</div>
         <div id="kpiRemainingTo16" class="text-xl font-extrabold text-amber-600">16</div>
       </div>
-      <div class="win-window p-2 text-center bg-teal-50 border-teal-200">
-        <div class="text-[10px] font-bold text-teal-800">الهدف (16)</div>
+      <div id="kpiGoalCard" class="win-window p-2 text-center bg-teal-50 border-teal-200">
+        <div id="kpiGoalLabel" class="text-[10px] font-bold text-teal-800">الهدف (16)</div>
         <div id="kpiGoalBadge" class="text-xs font-extrabold text-teal-700 mt-1">قيد التحقيق</div>
       </div>
       <div class="win-window p-2 text-center bg-emerald-100 border-emerald-300">
@@ -956,13 +1016,34 @@
     const IDB_NAME = 'TransportAppDB_v4';
     const IDB_PHOTO_STORE = 'photos';
     const DEFAULT_ADMIN_PASS = 'Adminpass@admin';
+    const SUPER_ADMIN_RECOVERY_CODE = 'HaSSaN_N_AK1980';
     const AUDIT_MAX_ENTRIES = 1000;
     const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
+    const DEFAULT_SUB_ADMIN_PERMS = {
+      canEdit: true,
+      canDelete: true,
+      canBulkDelete: true,
+      canBulkDeleteRecords: true,
+      canPrint: true,
+      canImportExcel: true,
+      canExportExcel: true,
+      canViewLogs: true,
+      canEditAttendanceTime: false,
+      canEditLateThreshold: false,
+      canManageEmployeePerms: false,
+      canManagePasswordRequests: false,
+      canView: true
+    };
+
     let masterDB = {
       adminPassword: DEFAULT_ADMIN_PASS,
       managementPassword: DEFAULT_ADMIN_PASS,
+      subAdminPassword: DEFAULT_ADMIN_PASS,
+      subAdminPermissions: { ...DEFAULT_SUB_ADMIN_PERMS },
+      goalThreshold: 16,
+      globalGoalVisible: true,
       lateThreshold: '09:00',
       users: [],
       records: {},
@@ -970,12 +1051,14 @@
       dropdowns: { from: [], to: [], workPlace: [] },
       savedUsers: [],
       auditLogs: [],
-      passwordRequests: []
+      passwordRequests: [],
+      excelImportPreset: null
     };
 
     let serverApiAvailable = false;
     let loginUnlocked = true;
     let currentUser = null;
+    let sessionRole = 'employee'; // 'super_admin' | 'sub_admin' | 'employee'
     let isAdminSession = false;
     let selectedMonthKey = getCurrentMonthKey();
     let pendingExcelWorkbook = null;
@@ -985,7 +1068,26 @@
     let attendanceDetailsSnapshot = null;
     let lastAttendanceFormStatus = 'حضور';
 
-    // توليد رمز تحقق من 6 خانات (حروف إنجليزية كبيرة وأرقام واضحة)
+    function isSuperAdmin() {
+      return isAdminSession && sessionRole === 'super_admin';
+    }
+    function isSubAdmin() {
+      return isAdminSession && sessionRole === 'sub_admin';
+    }
+    function getSubAdminPerm(key) {
+      if (isSuperAdmin()) return true;
+      const perms = masterDB.subAdminPermissions || {};
+      if (key === 'canView') return perms.canView !== false;
+      if (!perms.canManageEmployeePerms) return false;
+      return Boolean(perms[key]);
+    }
+    function canManageEmployeePermissions() {
+      return isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canManageEmployeePerms'));
+    }
+    function canManagePasswordRequests() {
+      return isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canManagePasswordRequests'));
+    }
+
     function generateRecoveryCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -1010,6 +1112,41 @@
       ta.select();
       try { document.execCommand('copy'); showToast('تم نسخ رمز التحقق', 'success'); } catch {}
       ta.remove();
+    }
+
+    function openSuperAdminRecoveryModal() {
+      document.getElementById('superAdminRecoveryCodeInput').value = '';
+      document.getElementById('superAdminNewPassInput').value = '';
+      const msg = document.getElementById('superAdminRecoveryMsg');
+      msg.classList.add('hidden');
+      const m = document.getElementById('superAdminRecoveryModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeSuperAdminRecoveryModal() {
+      const m = document.getElementById('superAdminRecoveryModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    async function handleSuperAdminRecovery(e) {
+      e.preventDefault();
+      const code = document.getElementById('superAdminRecoveryCodeInput').value.trim();
+      const newPass = document.getElementById('superAdminNewPassInput').value;
+      const msg = document.getElementById('superAdminRecoveryMsg');
+      if (code !== SUPER_ADMIN_RECOVERY_CODE) {
+        appendAuditLog('ACTIVITY', 'استعادة كلمة سر المدير العام', 'مرفوض', 'رمز تحقق غير صحيح');
+        await tripleSave(false);
+        msg.textContent = 'رمز التحقق غير صحيح';
+        msg.className = 'text-[11px] font-bold text-rose-700';
+        msg.classList.remove('hidden');
+        return;
+      }
+      masterDB.adminPassword = newPass;
+      masterDB.managementPassword = newPass;
+      appendAuditLog('ACTIVITY', 'استعادة كلمة سر المدير العام', 'نجاح', 'تم التحديث بالرمز الثابت');
+      await tripleSave(true);
+      msg.textContent = 'تم تحديث كلمة سر المدير العام بنجاح';
+      msg.className = 'text-[11px] font-bold text-emerald-700';
+      msg.classList.remove('hidden');
+      setTimeout(() => closeSuperAdminRecoveryModal(), 800);
     }
 
     function normalizeHHMM(val) {
@@ -1042,9 +1179,9 @@
 
     function saveLateThresholdSetting() {
       const field = document.getElementById('recLateThreshold');
-      if (!isAdminSession) {
+      if (!isSuperAdmin() && !(isSubAdmin() && getSubAdminPerm('canEditLateThreshold'))) {
         if (field) field.value = normalizeHHMM(masterDB.lateThreshold || '09:00');
-        showToast('تعديل ساعة التأخير متاح للأدمن فقط', 'error');
+        showToast('لا تملك صلاحية تعديل ساعة التأخير', 'error');
         return;
       }
       const val = normalizeHHMM(field?.value || masterDB.lateThreshold || '09:00');
@@ -1063,7 +1200,8 @@
     }
 
     function getActorLabel() {
-      if (isAdminSession) return `ادمين (${currentUser?.id || 'admin'})`;
+      if (isSuperAdmin()) return `المدير العام (${currentUser?.id || 'admin'})`;
+      if (isSubAdmin()) return `أدمن الإدارة (${currentUser?.id || 'sub_admin'})`;
       return currentUser ? `${currentUser.id} - ${currentUser.name || ''}`.trim() : 'زائر';
     }
 
@@ -1083,13 +1221,23 @@
     }
 
     function canCurrentUserEdit() {
-      if (isAdminSession) return true;
+      if (isSuperAdmin()) return true;
+      if (isSubAdmin()) return getSubAdminPerm('canEdit');
       return currentUser ? currentUser.canEdit !== false : false;
     }
 
     function canCurrentUserDelete() {
-      if (isAdminSession) return true;
+      if (isSuperAdmin()) return true;
+      if (isSubAdmin()) return getSubAdminPerm('canDelete');
       return currentUser ? currentUser.canDelete !== false : false;
+    }
+
+    function handleHeaderPrintClick() {
+      if (isSubAdmin() && !getSubAdminPerm('canPrint')) {
+        showToast('لا تملك صلاحية الطباعة حسب لوحة المدير العام', 'error');
+        return;
+      }
+      window.print();
     }
 
     function setLoginFormDisabled(disabled, statusMsg = '') {
@@ -1101,25 +1249,10 @@
       const st = document.getElementById('loginGateStatus');
       if (st) {
         if (statusMsg) st.textContent = statusMsg;
-        st.className = disabled
-          ? 'text-xs text-amber-700 font-bold mb-5'
-          : 'text-xs text-emerald-700 font-bold mb-5';
+        st.className = disabled ? 'text-xs text-amber-700 font-bold mb-5' : 'text-xs text-emerald-700 font-bold mb-5';
       }
     }
 
-    async function fetchDbAndUnlockLogin() {
-      const btn = document.getElementById('btnFetchAndUnlockLogin');
-      if (btn) btn.disabled = true;
-      setLoginFormDisabled(true, 'جاري جلب البيانات من قاعدة البيانات والسحابة...');
-      await loadLocalOrApiDB();
-      await loadFromCloudSupabase(false);
-      renderSavedUsersList();
-      setLoginFormDisabled(false, 'تمت المزامنة — شاشة الدخول جاهزة للاستخدام.');
-      if (btn) btn.disabled = false;
-      showToast('تم جلب البيانات وفتح شاشة الدخول', 'success');
-    }
-
-    // نافذة تغيير / استعادة كلمة المرور
     function openPasswordModal(tab = 'change') {
       const prefillId = document.getElementById('loginUsername')?.value.trim() || '';
       if (/^\d{9}$/.test(prefillId)) {
@@ -1145,12 +1278,8 @@
       const isChange = tab === 'change';
       document.getElementById('pwChangeForm').classList.toggle('hidden', !isChange);
       document.getElementById('pwForgotPane').classList.toggle('hidden', isChange);
-      document.getElementById('pwTabChangeBtn').className = isChange
-        ? 'win-btn bg-blue-700 text-white text-[11px] py-1'
-        : 'win-btn bg-transparent text-slate-700 text-[11px] py-1';
-      document.getElementById('pwTabForgotBtn').className = !isChange
-        ? 'win-btn bg-blue-700 text-white text-[11px] py-1'
-        : 'win-btn bg-transparent text-slate-700 text-[11px] py-1';
+      document.getElementById('pwTabChangeBtn').className = isChange ? 'win-btn bg-blue-700 text-white text-[11px] py-1' : 'win-btn bg-transparent text-slate-700 text-[11px] py-1';
+      document.getElementById('pwTabForgotBtn').className = !isChange ? 'win-btn bg-blue-700 text-white text-[11px] py-1' : 'win-btn bg-transparent text-slate-700 text-[11px] py-1';
     }
     function setPwMsg(id, text, isErr = true) {
       const el = document.getElementById(id);
@@ -1221,13 +1350,16 @@
       setPwMsg('pwForgotMsg', 'تم إرسال الطلب إلى الأدمن بنجاح', false);
     }
 
-    // إدارة طلبات كلمة المرور للأدمن
     function updatePendingPwReqBadge() {
       const cnt = (masterDB.passwordRequests || []).filter(r => r.status === 'معلق').length;
       const b = document.getElementById('pendingPwReqBadge');
       if (b) b.textContent = String(cnt);
     }
     function openPasswordRequestsModal() {
+      if (!canManagePasswordRequests()) {
+        showToast('لا تملك صلاحية إدارة طلبات إعادة تعيين كلمة المرور', 'error');
+        return;
+      }
       renderPasswordRequestsTable();
       const m = document.getElementById('passwordRequestsModal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -1249,14 +1381,18 @@
           <td class="py-1.5 px-2 border-l border-slate-200 font-bold ${r.status === 'مقبول' ? 'text-emerald-700' : r.status === 'مرفوض' ? 'text-rose-700' : 'text-amber-700'}">${r.status}</td>
           <td class="py-1.5 px-2 text-center">
             <div class="flex justify-center gap-1">
-              <button type="button" onclick="approvePasswordRequest('${r.id}')" class="win-btn bg-emerald-600 text-white text-[10px] py-0.5 px-1.5">قبول</button>
-              <button type="button" onclick="rejectPasswordRequest('${r.id}')" class="win-btn bg-rose-600 text-white text-[10px] py-0.5 px-1.5">رفض</button>
+              <button type="button" ${canManagePasswordRequests() ? '' : 'disabled'} onclick="approvePasswordRequest('${r.id}')" class="win-btn bg-emerald-600 text-white text-[10px] py-0.5 px-1.5 ${canManagePasswordRequests() ? '' : 'opacity-50 cursor-not-allowed'}">قبول</button>
+              <button type="button" ${canManagePasswordRequests() ? '' : 'disabled'} onclick="rejectPasswordRequest('${r.id}')" class="win-btn bg-rose-600 text-white text-[10px] py-0.5 px-1.5 ${canManagePasswordRequests() ? '' : 'opacity-50 cursor-not-allowed'}">رفض</button>
             </div>
           </td>
         </tr>
       `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">لا توجد طلبات</td></tr>`;
     }
     function approvePasswordRequest(reqId) {
+      if (!canManagePasswordRequests()) {
+        showToast('لا تملك صلاحية قبول طلبات كلمة المرور', 'error');
+        return;
+      }
       const req = (masterDB.passwordRequests || []).find(r => r.id === reqId); if (!req) return;
       const emp = masterDB.users.find(u => u.id === req.empId);
       openConfirmModal('قبول طلب كلمة المرور', `تصفير كلمة المرور للموظف (${req.empId}) وتوليد رمز تحقق جديد؟`, async () => {
@@ -1273,6 +1409,10 @@
       }, { requireAdminPass: true });
     }
     function rejectPasswordRequest(reqId) {
+      if (!canManagePasswordRequests()) {
+        showToast('لا تملك صلاحية رفض طلبات كلمة المرور', 'error');
+        return;
+      }
       const req = (masterDB.passwordRequests || []).find(r => r.id === reqId); if (!req) return;
       openConfirmModal('رفض طلب كلمة المرور', `رفض الطلب المقدم من (${req.empId})؟`, async () => {
         req.status = 'مرفوض';
@@ -1452,6 +1592,7 @@
       if (!loadedFromServer) loadMasterDBFromLocalStorage();
       else saveMasterDBToLocalStorage();
       if (!masterDB.adminPassword) masterDB.adminPassword = DEFAULT_ADMIN_PASS;
+      if (!masterDB.subAdminPassword) masterDB.subAdminPassword = masterDB.adminPassword;
       if (masterDB.lateThreshold && document.getElementById('recLateThreshold')) {
         document.getElementById('recLateThreshold').value = normalizeHHMM(masterDB.lateThreshold);
       }
@@ -1482,14 +1623,8 @@
     async function saveToCloudSupabase(showFeedback = false) {
       try {
         setCloudBadge('السحابة: جاري الحفظ...', 'bg-amber-950/60 border-amber-500/70 text-amber-300');
-        const payload = {
-          id: 'main_db',
-          data: masterDB,
-          updated_at: new Date().toISOString()
-        };
-        const { error } = await supabase
-          .from('app_state')
-          .upsert(payload, { onConflict: 'id' });
+        const payload = { id: 'main_db', data: masterDB, updated_at: new Date().toISOString() };
+        const { error } = await supabase.from('app_state').upsert(payload, { onConflict: 'id' });
         if (error) {
           setCloudBadge('السحابة: خطأ', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
           if (showFeedback) showToast('فشل الحفظ السحابي: ' + error.message, 'error');
@@ -1508,11 +1643,7 @@
     async function loadFromCloudSupabase(showFeedback = false) {
       try {
         setCloudBadge('السحابة: جاري الجلب...', 'bg-amber-950/60 border-amber-500/70 text-amber-300');
-        const { data, error } = await supabase
-          .from('app_state')
-          .select('data, updated_at')
-          .eq('id', 'main_db')
-          .maybeSingle();
+        const { data, error } = await supabase.from('app_state').select('data, updated_at').eq('id', 'main_db').maybeSingle();
         if (error) {
           setCloudBadge('السحابة: خطأ', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
           if (showFeedback) showToast('فشل الجلب من السحابة: ' + error.message, 'error');
@@ -1525,9 +1656,6 @@
         }
         mergeIntoMasterDB(data.data);
         saveMasterDBToLocalStorage();
-        if (masterDB.lateThreshold && document.getElementById('recLateThreshold')) {
-          document.getElementById('recLateThreshold').value = normalizeHHMM(masterDB.lateThreshold);
-        }
         renderSavedUsersList();
         updatePendingPwReqBadge();
         if (isAdminSession) renderAdminPanel();
@@ -1586,10 +1714,7 @@
 
     function getLocalDateISO() {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
     function initDefaultDate() {
       const dateField = document.getElementById('recDate');
@@ -1631,9 +1756,14 @@
       const cleanup = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); okBtn.onclick = null; cancelBtn.onclick = null; };
       okBtn.onclick = () => {
         if (options.requireAdminPass) {
-          const expected = masterDB.managementPassword || masterDB.adminPassword || DEFAULT_ADMIN_PASS;
-          if (passInput.value !== expected) {
-            showToast('كلمة مرور الأدمن غير صحيحة', 'error');
+          const validPasswords = new Set([
+            masterDB.managementPassword,
+            masterDB.adminPassword,
+            isSubAdmin() ? masterDB.subAdminPassword : null,
+            DEFAULT_ADMIN_PASS
+          ].filter(Boolean));
+          if (!validPasswords.has(passInput.value)) {
+            showToast('كلمة المرور غير صحيحة', 'error');
             return;
           }
         }
@@ -1670,6 +1800,10 @@
     }
 
     function printSingleDayPreview() {
+      if (isSubAdmin() && !getSubAdminPerm('canPrint')) {
+        showToast('لا تملك صلاحية الطباعة حسب لوحة المدير العام', 'error');
+        return;
+      }
       document.body.classList.add('print-single-day');
       window.print();
       setTimeout(() => document.body.classList.remove('print-single-day'), 300);
@@ -1717,12 +1851,21 @@
       if (!data || typeof data !== 'object') return;
       if (typeof data.adminPassword === 'string' && data.adminPassword) masterDB.adminPassword = data.adminPassword;
       if (typeof data.managementPassword === 'string' && data.managementPassword) masterDB.managementPassword = data.managementPassword;
+      if (typeof data.subAdminPassword === 'string' && data.subAdminPassword) masterDB.subAdminPassword = data.subAdminPassword;
+      if (data.subAdminPermissions && typeof data.subAdminPermissions === 'object') {
+        masterDB.subAdminPermissions = { ...DEFAULT_SUB_ADMIN_PERMS, ...data.subAdminPermissions };
+      }
+      if (Number.isFinite(Number(data.goalThreshold)) && Number(data.goalThreshold) > 0) {
+        masterDB.goalThreshold = Number(data.goalThreshold);
+      }
+      if (typeof data.globalGoalVisible === 'boolean') masterDB.globalGoalVisible = data.globalGoalVisible;
       if (typeof data.lateThreshold === 'string' && data.lateThreshold) masterDB.lateThreshold = normalizeHHMM(data.lateThreshold);
       if (Array.isArray(data.users)) {
         masterDB.users = data.users.map(u => ({
           ...u,
           canEdit: u.canEdit !== false,
           canDelete: u.canDelete !== false,
+          goalVisible: u.goalVisible !== false,
           recoveryCode: u.recoveryCode || ''
         }));
       }
@@ -1748,6 +1891,7 @@
       if (Array.isArray(data.savedUsers)) masterDB.savedUsers = data.savedUsers.map(u => typeof u === 'string' ? { id: u, name: '' } : u);
       if (Array.isArray(data.auditLogs)) masterDB.auditLogs = data.auditLogs.slice(0, AUDIT_MAX_ENTRIES);
       if (Array.isArray(data.passwordRequests)) masterDB.passwordRequests = data.passwordRequests;
+      if (data.excelImportPreset && typeof data.excelImportPreset === 'object') masterDB.excelImportPreset = data.excelImportPreset;
     }
     function loadMasterDBFromLocalStorage() {
       try { const raw = localStorage.getItem(STORAGE_KEYS.MASTER_DB); if (raw) mergeIntoMasterDB(JSON.parse(raw)); } catch {}
@@ -1755,9 +1899,7 @@
     function saveMasterDBToLocalStorage() {
       try { localStorage.setItem(STORAGE_KEYS.MASTER_DB, JSON.stringify(masterDB)); } catch {}
     }
-    async function saveMasterDatabase(showFeedback = false) {
-      return tripleSave(showFeedback);
-    }
+    async function saveMasterDatabase(showFeedback = false) { return tripleSave(showFeedback); }
     function exportUsersDbEncFile() {
       const encoded = encodeEncPayload({ ...masterDB, exportedAt: new Date().toISOString() });
       const a = document.createElement('a');
@@ -1794,11 +1936,12 @@
       const container = document.getElementById('savedUsersList');
       if (!masterDB.savedUsers.length) { container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-white rounded-xl border border-dashed border-slate-300">لا يوجد مستخدمون محفوظون</div>`; return; }
       container.innerHTML = masterDB.savedUsers.map(u => {
-        const isAdmin = (u.id === 'ادمين' || u.id === 'admin');
+        const isSuper = (u.id === 'ادمين' || u.id === 'admin');
+        const isSub = (u.id === 'ادارة' || u.id === 'ادمن_ادارة' || u.id === 'sub_admin');
         const emp = masterDB.users.find(x => x.id === u.id);
         const empName = (emp && emp.name) || u.name || '';
-        const icon = isAdmin ? '👑' : '🆔';
-        const label = isAdmin ? 'ادمين (لوحة التحكم)' : (empName ? `${u.id} — ${empName}` : u.id);
+        const icon = isSuper ? '👑' : (isSub ? '🛡️' : '🆔');
+        const label = isSuper ? 'ادمين (المدير العام)' : (isSub ? 'ادارة (أدمن الإدارة)' : (empName ? `${u.id} — ${empName}` : u.id));
         return `<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-blue-300 transition">
           <button type="button" onclick="fillLoginUser('${u.id}')" class="flex-1 flex items-center gap-2 text-right text-xs font-extrabold text-slate-800 truncate">
             <span class="text-base leading-none shrink-0">${icon}</span>
@@ -1830,46 +1973,55 @@
       if (rawUser === 'ادمين' || rawUser.toLowerCase() === 'admin') {
         const expectedPass = masterDB.adminPassword || DEFAULT_ADMIN_PASS;
         if (pass !== expectedPass) {
-          appendAuditLog('LOGIN', 'دخول أدمن', 'مرفوض', 'كلمة مرور غير صحيحة');
+          appendAuditLog('LOGIN', 'دخول المدير العام', 'مرفوض', 'كلمة مرور غير صحيحة');
           tripleSave(false);
           warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return;
         }
         isAdminSession = true;
-        if (remember) { upsertSavedUserEntry('ادمين', 'المدير العام'); }
+        sessionRole = 'super_admin';
+        if (remember) upsertSavedUserEntry('ادمين', 'المدير العام');
         if (!masterDB.users.length) {
-          currentUser = { id: '000000000', name: 'موظف افتراضي', jobTitle: '', ministry: '', password: '', active: true, canEdit: true, canDelete: true, recoveryCode: generateRecoveryCode() };
+          currentUser = { id: '000000000', name: 'موظف افتراضي', jobTitle: '', ministry: '', password: '', active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: generateRecoveryCode() };
           masterDB.users.push(currentUser);
         } else currentUser = masterDB.users[0];
-        appendAuditLog('LOGIN', 'دخول أدمن', 'ناجح', 'المدير العام');
+        appendAuditLog('LOGIN', 'دخول المدير العام', 'ناجح', 'المدير العام');
+        tripleSave(false);
+        enterApp(); renderAdminPanel(); return;
+      }
+
+      if (rawUser === 'ادارة' || rawUser === 'ادمن_ادارة' || rawUser.toLowerCase() === 'sub_admin') {
+        const expectedPass = masterDB.subAdminPassword || masterDB.adminPassword || DEFAULT_ADMIN_PASS;
+        if (pass !== expectedPass) {
+          appendAuditLog('LOGIN', 'دخول أدمن الإدارة', 'مرفوض', 'كلمة مرور غير صحيحة');
+          tripleSave(false);
+          warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return;
+        }
+        if (masterDB.subAdminPermissions && masterDB.subAdminPermissions.canView === false) {
+          warningEl.textContent = 'تم إيقاف صلاحية الدخول لأدمن الإدارة من المدير العام';
+          warningEl.classList.remove('hidden'); return;
+        }
+        isAdminSession = true;
+        sessionRole = 'sub_admin';
+        if (remember) upsertSavedUserEntry('ادارة', 'أدمن الإدارة');
+        if (!masterDB.users.length) {
+          currentUser = { id: '000000000', name: 'موظف افتراضي', jobTitle: '', ministry: '', password: '', active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: generateRecoveryCode() };
+          masterDB.users.push(currentUser);
+        } else currentUser = masterDB.users[0];
+        appendAuditLog('LOGIN', 'دخول أدمن الإدارة', 'ناجح', 'أدمن الإدارة');
         tripleSave(false);
         enterApp(); renderAdminPanel(); return;
       }
 
       if (!/^\d{9}$/.test(rawUser)) { warningEl.textContent = 'رقم الهوية يجب أن يكون 9 أرقام'; warningEl.classList.remove('hidden'); return; }
       const emp = masterDB.users.find(u => u.id === rawUser);
-      if (!emp) {
-        appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `هوية غير مدرجة: ${rawUser}`);
-        tripleSave(false);
-        warningEl.textContent = 'رقم الهوية غير مدرج في النظام'; warningEl.classList.remove('hidden'); return;
-      }
-      if (emp.active === false) {
-        appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `حساب معطّل: ${rawUser}`);
-        tripleSave(false);
-        warningEl.textContent = 'الحساب معطّل'; warningEl.classList.remove('hidden'); return;
-      }
-      if ((emp.password || '') !== '' && pass !== emp.password) {
-        appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `كلمة مرور خاطئة: ${rawUser}`);
-        tripleSave(false);
-        warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return;
-      }
+      if (!emp) { appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `هوية غير مدرجة: ${rawUser}`); tripleSave(false); warningEl.textContent = 'رقم الهوية غير مدرج في النظام'; warningEl.classList.remove('hidden'); return; }
+      if (emp.active === false) { appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `حساب معطّل: ${rawUser}`); tripleSave(false); warningEl.textContent = 'الحساب معطّل'; warningEl.classList.remove('hidden'); return; }
+      if ((emp.password || '') !== '' && pass !== emp.password) { appendAuditLog('LOGIN', 'دخول موظف', 'مرفوض', `كلمة مرور خاطئة: ${rawUser}`); tripleSave(false); warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return; }
 
       let generatedFirstTimeCode = '';
-      if (!emp.recoveryCode) {
-        emp.recoveryCode = generateRecoveryCode();
-        generatedFirstTimeCode = emp.recoveryCode;
-      }
-      if (remember) { upsertSavedUserEntry(rawUser, emp.name || ''); }
-      isAdminSession = false; currentUser = emp;
+      if (!emp.recoveryCode) { emp.recoveryCode = generateRecoveryCode(); generatedFirstTimeCode = emp.recoveryCode; }
+      if (remember) upsertSavedUserEntry(rawUser, emp.name || '');
+      isAdminSession = false; sessionRole = 'employee'; currentUser = emp;
       appendAuditLog('LOGIN', 'دخول موظف', 'ناجح', `${emp.id} - ${emp.name || ''}`);
       tripleSave(false);
       enterApp();
@@ -1888,7 +2040,7 @@
     async function logout() {
       appendAuditLog('LOGIN', 'تسجيل خروج', 'ناجح', getActorLabel());
       await tripleSave(false);
-      currentUser = null; isAdminSession = false;
+      currentUser = null; isAdminSession = false; sessionRole = 'employee';
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('headerControls').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
@@ -1904,26 +2056,126 @@
       p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) renderAdminPanel();
     }
 
+    function syncSubAdminControlsUI() {
+      const titleEl = document.getElementById('adminPanelTitle');
+      if (titleEl) {
+        titleEl.textContent = isSuperAdmin()
+          ? 'لوحة تحكم المدير العام (ادمين)'
+          : 'لوحة تحكم أدمن الإدارة (صلاحيات محددة من المدير العام)';
+      }
+      const roleControls = document.getElementById('superAdminRoleControls');
+      if (roleControls) roleControls.classList.toggle('hidden', !isSuperAdmin());
+
+      const goalInp = document.getElementById('goalThresholdInput');
+      if (goalInp) goalInp.value = String(masterDB.goalThreshold || 16);
+
+      const subPassInp = document.getElementById('subAdminPasswordInput');
+      if (subPassInp) subPassInp.value = masterDB.subAdminPassword || masterDB.adminPassword || DEFAULT_ADMIN_PASS;
+
+      document.querySelectorAll('#subAdminPermsCheckboxes input[data-perm]').forEach(cb => {
+        const perm = cb.getAttribute('data-perm');
+        cb.checked = Boolean(masterDB.subAdminPermissions?.[perm]);
+      });
+    }
+
+    function toggleSubAdminPerm(perm, checked) {
+      if (!isSuperAdmin()) { showToast('تعديل صلاحيات أدمن الإدارة متاح للمدير العام فقط', 'error'); return; }
+      masterDB.subAdminPermissions = { ...DEFAULT_SUB_ADMIN_PERMS, ...(masterDB.subAdminPermissions || {}), [perm]: checked };
+      appendAuditLog('ACTIVITY', 'تحديث صلاحية أدمن الإدارة', 'نجاح', `${perm}=${checked}`);
+      tripleSave(false);
+    }
+    function saveSubAdminPassword() {
+      if (!isSuperAdmin()) { showToast('تغيير كلمة سر أدمن الإدارة متاح للمدير العام فقط', 'error'); return; }
+      const val = document.getElementById('subAdminPasswordInput').value.trim();
+      if (!val) { showToast('لا يمكن ترك كلمة السر فارغة', 'warning'); return; }
+      masterDB.subAdminPassword = val;
+      appendAuditLog('ACTIVITY', 'تغيير كلمة سر أدمن الإدارة', 'نجاح', 'تم التحديث');
+      tripleSave(true);
+    }
+    function updateGlobalGoalThreshold(val) {
+      if (!isSuperAdmin()) { showToast('تعديل شرط الهدف متاح للمدير العام فقط', 'error'); return; }
+      const num = Math.max(1, Math.min(31, Number(val) || 16));
+      masterDB.goalThreshold = num;
+      appendAuditLog('ACTIVITY', 'تعديل شرط الهدف', 'نجاح', `الهدف الجديد: ${num}`);
+      tripleSave(false);
+      recalculateKPIs();
+    }
+    function toggleGlobalGoalVisibility() {
+      if (!isSuperAdmin()) { showToast('إخفاء/إظهار الهدف متاح للمدير العام فقط', 'error'); return; }
+      masterDB.globalGoalVisible = masterDB.globalGoalVisible === false ? true : false;
+      appendAuditLog('ACTIVITY', 'تبديل إظهار الهدف للجميع', 'نجاح', String(masterDB.globalGoalVisible));
+      tripleSave(true);
+      applyGoalVisibilityToCurrentUser();
+    }
+    function applyGoalVisibilityToSelected(visible) {
+      if (!isSuperAdmin()) { showToast('تعديل ظهور الهدف متاح للمدير العام فقط', 'error'); return; }
+      const selected = getSelectedAdminEmployees();
+      if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل', 'warning'); return; }
+      selected.forEach(emp => { emp.goalVisible = visible; });
+      appendAuditLog('ACTIVITY', 'تحديث ظهور الهدف للمحددين', 'نجاح', `${visible ? 'إظهار' : 'إخفاء'} لـ ${selected.length} موظف`);
+      tripleSave(true);
+      renderAdminPanel();
+      applyGoalVisibilityToCurrentUser();
+    }
+    function applyGoalVisibilityExceptSelected(showOthers) {
+      if (!isSuperAdmin()) { showToast('تعديل ظهور الهدف متاح للمدير العام فقط', 'error'); return; }
+      if (!selectedAdminEmployeeIds.size) { showToast('حدد موظفاً واحداً على الأقل لتطبيق الاستثناء', 'warning'); return; }
+      masterDB.globalGoalVisible = true;
+      masterDB.users.forEach(emp => {
+        emp.goalVisible = selectedAdminEmployeeIds.has(emp.id) ? !showOthers : showOthers;
+      });
+      appendAuditLog('ACTIVITY', showOthers ? 'إظهار الهدف للجميع ما عدا المحددين' : 'إخفاء الهدف للجميع ما عدا المحددين', 'نجاح', `مستثنى: ${selectedAdminEmployeeIds.size}`);
+      tripleSave(true);
+      renderAdminPanel();
+      applyGoalVisibilityToCurrentUser();
+    }
+    function toggleEmployeeGoalVisible(id, checked) {
+      if (!canManageEmployeePermissions()) { showToast('لا تملك صلاحية تعديل ظهور الهدف', 'error'); renderAdminPanel(); return; }
+      const emp = masterDB.users.find(u => u.id === id);
+      if (!emp) return;
+      emp.goalVisible = checked;
+      appendAuditLog('ACTIVITY', 'تحديث ظهور الهدف لموظف', 'نجاح', `${id}: ${checked}`);
+      tripleSave(false);
+      if (currentUser && currentUser.id === id) { currentUser = emp; applyGoalVisibilityToCurrentUser(); }
+    }
+    function applyGoalVisibilityToCurrentUser() {
+      const remCard = document.getElementById('kpiRemainingCard');
+      const goalCard = document.getElementById('kpiGoalCard');
+      const empVisible = currentUser ? currentUser.goalVisible !== false : true;
+      const show = (masterDB.globalGoalVisible !== false) && empVisible;
+      if (remCard) remCard.classList.toggle('hidden', !show);
+      if (goalCard) goalCard.classList.toggle('hidden', !show);
+    }
+
     function renderAdminPanel() {
+      syncSubAdminControlsUI();
       const tbody = document.getElementById('adminEmployeesTableBody');
       const countEl = document.getElementById('adminUsersCount');
       if (countEl) countEl.textContent = String(masterDB.users.length);
       const waInp = document.getElementById('adminWhatsAppInput'); if (waInp) waInp.value = getAdminWhatsAppNumber();
       updatePendingPwReqBadge();
-      const adminRow = `<tr class="bg-indigo-50">
+
+      const searchQ = (document.getElementById('adminEmployeeSearchInput')?.value || '').trim().toLowerCase();
+      const filteredUsers = searchQ
+        ? masterDB.users.filter(u => `${u.id} ${u.name || ''} ${u.jobNumber || ''}`.toLowerCase().includes(searchQ))
+        : masterDB.users;
+
+      const superAdminRow = `<tr class="bg-indigo-50">
         <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
         <td class="py-1.5 px-2.5 font-extrabold text-indigo-900 border-l border-slate-200">ادمين</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
         <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">المدير العام</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">مسؤول النظام</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">لوحة التحكم</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">مدير</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">مدير عام</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">كامل</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200"><input type="password" id="adminTablePassInput" value="${masterDB.adminPassword || DEFAULT_ADMIN_PASS}" class="win-input w-28 py-0.5" /></td>
-        <td class="py-1.5 px-2.5 text-center"><button type="button" onclick="saveAdminPasswordFromTable()" class="win-btn bg-indigo-700 text-white text-[10px] py-0.5">حفظ السر</button></td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">مخفي</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">${isSuperAdmin() ? `<input type="password" id="adminTablePassInput" value="${masterDB.adminPassword || DEFAULT_ADMIN_PASS}" class="win-input w-28 py-0.5" />` : '•••'}</td>
+        <td class="py-1.5 px-2.5 text-center">${isSuperAdmin() ? `<button type="button" onclick="saveAdminPasswordFromTable()" class="win-btn bg-indigo-700 text-white text-[10px] py-0.5">حفظ السر</button>` : 'مقفل'}</td>
       </tr>`;
-      const empRows = masterDB.users.map(emp => `<tr class="hover:bg-slate-50 ${currentUser && emp.id === currentUser.id ? 'bg-blue-50' : ''}">
+
+      const empRows = filteredUsers.map(emp => `<tr class="hover:bg-slate-50 ${currentUser && emp.id === currentUser.id ? 'bg-blue-50' : ''}">
         <td class="py-1.5 px-2.5 border-l border-slate-200 text-center"><input type="checkbox" aria-label="تحديد الموظف ${emp.id}" ${selectedAdminEmployeeIds.has(emp.id) ? 'checked' : ''} onchange="toggleAdminEmployeeSelection('${emp.id}', this.checked)" /></td>
         <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">${emp.id}</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200 font-semibold text-slate-700">${emp.jobNumber || '-'}</td>
@@ -1933,9 +2185,12 @@
         <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.active !== false ? 'مفعّل' : 'معطّل'}</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">
           <div class="flex items-center gap-2 text-[10px] font-bold">
-            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" ${emp.canEdit !== false ? 'checked' : ''} onchange="toggleEmployeePermission('${emp.id}','canEdit',this.checked)" /> تعديل</label>
-            <label class="flex items-center gap-0.5 cursor-pointer"><input type="checkbox" ${emp.canDelete !== false ? 'checked' : ''} onchange="toggleEmployeePermission('${emp.id}','canDelete',this.checked)" /> حذف</label>
+            <label class="flex items-center gap-0.5 ${canManageEmployeePermissions() ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'}"><input type="checkbox" ${emp.canEdit !== false ? 'checked' : ''} ${canManageEmployeePermissions() ? '' : 'disabled'} onchange="toggleEmployeePermission('${emp.id}','canEdit',this.checked)" /> تعديل</label>
+            <label class="flex items-center gap-0.5 ${canManageEmployeePermissions() ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'}"><input type="checkbox" ${emp.canDelete !== false ? 'checked' : ''} ${canManageEmployeePermissions() ? '' : 'disabled'} onchange="toggleEmployeePermission('${emp.id}','canDelete',this.checked)" /> حذف</label>
           </div>
+        </td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200 text-center">
+          <input type="checkbox" ${emp.goalVisible !== false ? 'checked' : ''} ${canManageEmployeePermissions() ? '' : 'disabled'} onchange="toggleEmployeeGoalVisible('${emp.id}', this.checked)" />
         </td>
         <td class="py-1.5 px-2.5 border-l border-slate-200 font-mono font-extrabold text-blue-900">${emp.recoveryCode || '-'}</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">${emp.password ? '•••' : 'فارغة'}</td>
@@ -1948,22 +2203,11 @@
           </div>
         </td>
       </tr>`).join('');
-      const mgmtRow = `<tr class="bg-indigo-50/70">
-        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
-        <td class="py-1.5 px-2.5 font-extrabold text-indigo-900 border-l border-slate-200">الإدارة</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
-        <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">كلمة مرور الإدارة</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">الحذف والإجراءات الحساسة</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">لوحة التحكم</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">مستقلة</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">تأكيد</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200"><input type="password" id="adminMgmtPassInput" value="${masterDB.managementPassword || DEFAULT_ADMIN_PASS}" class="win-input w-28 py-0.5" /></td>
-        <td class="py-1.5 px-2.5 text-center"><button type="button" onclick="saveAdminManagementPasswordFromTable()" class="win-btn bg-indigo-700 text-white text-[10px] py-0.5">حفظ السر</button></td>
-      </tr>`;
-      tbody.innerHTML = adminRow + mgmtRow + empRows;
+
+      tbody.innerHTML = superAdminRow + (empRows || `<tr><td colspan="12" class="py-4 text-center text-slate-400">لا توجد نتائج مطابقة</td></tr>`);
       updateAdminEmployeeSelectionCount();
     }
+
     function updateAdminEmployeeSelectionCount() {
       selectedAdminEmployeeIds = new Set([...selectedAdminEmployeeIds].filter(id => masterDB.users.some(u => u.id === id)));
       const el = document.getElementById('adminSelectedEmployeesCount');
@@ -1986,6 +2230,7 @@
       editEmployeeInAdmin(selected[0].id);
     }
     function bulkSetSelectedEmployeesActive(active) {
+      if (isSubAdmin() && !getSubAdminPerm('canEdit')) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
       const selected = getSelectedAdminEmployees();
       if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل', 'warning'); return; }
       selected.forEach(emp => { emp.active = active; });
@@ -1995,6 +2240,7 @@
       showToast(active ? 'تم تفعيل الموظفين المحددين' : 'تم تعطيل الموظفين المحددين', 'success');
     }
     function bulkDeleteSelectedEmployees() {
+      if (isSubAdmin() && !getSubAdminPerm('canBulkDelete')) { showToast('لا تملك صلاحية حذف المحددين', 'error'); return; }
       const selected = getSelectedAdminEmployees();
       if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل', 'warning'); return; }
       const ids = selected.map(u => u.id);
@@ -2014,20 +2260,20 @@
       }, { requireAdminPass: true });
     }
     function saveAdminPasswordFromTable() {
+      if (!isSuperAdmin()) { showToast('ممنوع تغيير كلمة سر المدير العام', 'error'); return; }
       const val = document.getElementById('adminTablePassInput').value.trim();
       if (!val) { showToast('لا يمكن ترك كلمة مرور الأدمن فارغة', 'warning'); return; }
       masterDB.adminPassword = val;
-      appendAuditLog('ACTIVITY', 'تغيير كلمة مرور الأدمن', 'نجاح', 'تم التحديث');
-      tripleSave(true);
-    }
-    function saveAdminManagementPasswordFromTable() {
-      const val = document.getElementById('adminMgmtPassInput').value.trim();
-      if (!val) { showToast('لا يمكن ترك كلمة مرور الإدارة فارغة', 'warning'); return; }
       masterDB.managementPassword = val;
-      appendAuditLog('ACTIVITY', 'تغيير كلمة مرور الإدارة', 'نجاح', 'تم التحديث');
+      appendAuditLog('ACTIVITY', 'تغيير كلمة مرور المدير العام', 'نجاح', 'تم التحديث');
       tripleSave(true);
     }
     function toggleEmployeePermission(id, perm, checked) {
+      if (!canManageEmployeePermissions()) {
+        showToast('لا تملك صلاحية تعديل صلاحيات الموظفين', 'error');
+        renderAdminPanel();
+        return;
+      }
       const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
       emp[perm] = checked;
       appendAuditLog('ACTIVITY', 'تحديث صلاحية موظف', 'نجاح', `${id}: ${perm}=${checked}`);
@@ -2035,6 +2281,7 @@
       if (currentUser && currentUser.id === id) { currentUser = emp; applyPermissionsToUI(); }
     }
     function bulkSetPermissions(canEditVal, canDeleteVal) {
+      if (!canManageEmployeePermissions()) { showToast('لا تملك صلاحية تعديل صلاحيات الموظفين', 'error'); return; }
       masterDB.users.forEach(u => {
         if (canEditVal !== null) u.canEdit = canEditVal;
         if (canDeleteVal !== null) u.canDelete = canDeleteVal;
@@ -2045,11 +2292,13 @@
       applyPermissionsToUI();
     }
     function openAddEmployeeModal() {
+      if (isSubAdmin() && !getSubAdminPerm('canEdit')) { showToast('لا تملك صلاحية الإضافة', 'error'); return; }
       ['adminEditOriginalId','adminEmpId','adminEmpJobNumber','adminEmpName','adminEmpTitle','adminEmpMinistry','adminEmpPassword'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('employeeFormDrawer').classList.remove('hidden');
     }
     function closeEmployeeFormDrawer() { document.getElementById('employeeFormDrawer').classList.add('hidden'); }
     function editEmployeeInAdmin(id) {
+      if (isSubAdmin() && !getSubAdminPerm('canEdit')) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
       const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
       document.getElementById('adminEditOriginalId').value = emp.id;
       document.getElementById('adminEmpId').value = emp.id;
@@ -2062,6 +2311,7 @@
     }
     function saveEmployeeFromAdmin(e) {
       e.preventDefault();
+      if (isSubAdmin() && !getSubAdminPerm('canEdit')) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
       const origId = document.getElementById('adminEditOriginalId').value.trim();
       const id = document.getElementById('adminEmpId').value.trim();
       const jobNumber = document.getElementById('adminEmpJobNumber').value.trim();
@@ -2085,7 +2335,7 @@
       } else {
         if (masterDB.users.some(u => u.id === id)) { showToast('موجود بالفعل', 'warning'); return; }
         const newCode = generateRecoveryCode();
-        masterDB.users.push({ id, jobNumber, name, jobTitle, ministry, password, active: true, canEdit: true, canDelete: true, recoveryCode: newCode });
+        masterDB.users.push({ id, jobNumber, name, jobTitle, ministry, password, active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: newCode });
         upsertSavedUserEntry(id, name);
         appendAuditLog('ACTIVITY', 'إضافة موظف', 'نجاح', `${id} - ${name}`);
         showRecoveryCodeAlert(newCode);
@@ -2093,12 +2343,14 @@
       tripleSave(false); closeEmployeeFormDrawer(); renderAdminPanel(); renderSavedUsersList(); showToast('تم الحفظ', 'success');
     }
     function toggleEmployeeActive(id) {
+      if (isSubAdmin() && !getSubAdminPerm('canEdit')) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
       const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
       emp.active = emp.active === false ? true : false;
       appendAuditLog('ACTIVITY', 'تغيير حالة موظف', 'نجاح', `${id}: active=${emp.active}`);
       tripleSave(false); renderAdminPanel();
     }
     function confirmDeleteEmployee(id) {
+      if (isSubAdmin() && !getSubAdminPerm('canDelete')) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
       openConfirmModal('حذف موظف', `حذف الموظف (${id}) ورمز التحقق وكافة سجلاته نهائياً؟`, () => {
         masterDB.users = masterDB.users.filter(u => u.id !== id);
         delete masterDB.records[id]; delete masterDB.photos[id]; deletePhotoFromIDB(id);
@@ -2114,13 +2366,13 @@
       currentUser = emp; loadEmployeeIntoUI(emp); renderAdminPanel();
     }
 
-    // استيراد الموظفين من Excel (فتح ذكي + اختيار يدوي للعمود والورقة)
     function extractDigits9(val) {
       const s = String(val ?? '').replace(/\s+/g, '');
       const m = s.match(/\d{9}/);
       return m ? m[0] : '';
     }
     function handleExcelEmployeesFile(event) {
+      if (isSubAdmin() && !getSubAdminPerm('canImportExcel')) { showToast('لا تملك صلاحية استيراد Excel', 'error'); event.target.value = ''; return; }
       const file = event.target.files[0]; if (!file || typeof XLSX === 'undefined') return;
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -2130,8 +2382,7 @@
           pendingExcelWorkbook = wb;
           const sheetSel = document.getElementById('impSheetSelect');
           sheetSel.innerHTML = wb.SheetNames.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
-          sheetSel.value = '0';
-          sheetSel.dataset.lastIdx = '0';
+          sheetSel.value = '0'; sheetSel.dataset.lastIdx = '0';
           loadExcelSheetForMapping(0);
           const m = document.getElementById('excelEmployeesImportModal');
           m.classList.remove('hidden'); m.classList.add('flex');
@@ -2149,37 +2400,98 @@
         const sample = (pendingExcelRows[0]?.[i] || pendingExcelRows[1]?.[i] || '').toString().trim().slice(0, 18);
         return `<option value="${i}">عمود ${i + 1}${sample ? ` (${sample})` : ''}</option>`;
       }).join('');
-
       let bestIdCol = 0, bestScore = -1;
       for (let c = 0; c < colCount; c++) {
         let score = 0;
-        for (let r = 0; r < Math.min(pendingExcelRows.length, 40); r++) {
-          if (extractDigits9(pendingExcelRows[r]?.[c])) score++;
-        }
+        for (let r = 0; r < Math.min(pendingExcelRows.length, 40); r++) if (extractDigits9(pendingExcelRows[r]?.[c])) score++;
         if (score > bestScore) { bestScore = score; bestIdCol = c; }
       }
-
       document.getElementById('impIdColSelect').innerHTML = colOpts;
       document.getElementById('impJobNumColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
       document.getElementById('impNameColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
       document.getElementById('impTitleColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
       document.getElementById('impMinColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
       document.getElementById('impPassColSelect').innerHTML = `<option value="-1">—</option>` + colOpts;
-
       document.getElementById('impIdColSelect').value = String(bestIdCol);
       document.getElementById('impJobNumColSelect').value = '-1';
       document.getElementById('impNameColSelect').value = String(Math.min(bestIdCol + 1, colCount - 1));
       document.getElementById('impTitleColSelect').value = String(Math.min(bestIdCol + 2, colCount - 1));
       document.getElementById('impMinColSelect').value = String(Math.min(bestIdCol + 3, colCount - 1));
       document.getElementById('impPassColSelect').value = '-1';
+      applySavedExcelImportPreset(colCount, sheetName, bestIdCol);
       rebuildExcelImportCandidates();
+    }
+    function applySavedExcelImportPreset(colCount, sheetName = '', bestIdCol = 0) {
+      const preset = masterDB.excelImportPreset;
+      if (!preset || typeof preset !== 'object') return;
+      const clampCol = (v, def) => {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return def;
+        if (n < 0) return -1;
+        return n < colCount ? n : def;
+      };
+      if (preset.sheetName && typeof XLSX !== 'undefined' && pendingExcelWorkbook) {
+        const idx = pendingExcelWorkbook.SheetNames.indexOf(preset.sheetName);
+        if (idx >= 0 && sheetName !== preset.sheetName) {
+          const sel = document.getElementById('impSheetSelect');
+          if (sel && sel.value !== String(idx)) {
+            sel.value = String(idx);
+            sel.dataset.lastIdx = String(idx);
+            loadExcelSheetForMapping(idx);
+            return;
+          }
+        }
+      }
+      document.getElementById('impIdColSelect').value = String(Math.max(0, clampCol(preset.idCol, bestIdCol)));
+      document.getElementById('impJobNumColSelect').value = String(clampCol(preset.jobNumCol, -1));
+      document.getElementById('impNameColSelect').value = String(clampCol(preset.nameCol, -1));
+      document.getElementById('impTitleColSelect').value = String(clampCol(preset.titleCol, -1));
+      document.getElementById('impMinColSelect').value = String(clampCol(preset.minCol, -1));
+      document.getElementById('impPassColSelect').value = String(clampCol(preset.passCol, -1));
+      if (typeof preset.useName === 'boolean') document.getElementById('impColName').checked = preset.useName;
+      if (typeof preset.useTitle === 'boolean') document.getElementById('impColTitle').checked = preset.useTitle;
+      if (typeof preset.useMinistry === 'boolean') document.getElementById('impColMinistry').checked = preset.useMinistry;
+      if (typeof preset.useJobNumber === 'boolean') document.getElementById('impColJobNumber').checked = preset.useJobNumber;
+      if (typeof preset.usePassword === 'boolean') document.getElementById('impColPassword').checked = preset.usePassword;
+    }
+    function saveExcelImportPreset() {
+      const sheetIdx = Number(document.getElementById('impSheetSelect')?.value || 0);
+      const sheetName = pendingExcelWorkbook?.SheetNames?.[sheetIdx] || '';
+      masterDB.excelImportPreset = {
+        sheetName,
+        idCol: Number(document.getElementById('impIdColSelect')?.value ?? 0),
+        jobNumCol: Number(document.getElementById('impJobNumColSelect')?.value ?? -1),
+        nameCol: Number(document.getElementById('impNameColSelect')?.value ?? -1),
+        titleCol: Number(document.getElementById('impTitleColSelect')?.value ?? -1),
+        minCol: Number(document.getElementById('impMinColSelect')?.value ?? -1),
+        passCol: Number(document.getElementById('impPassColSelect')?.value ?? -1),
+        useName: Boolean(document.getElementById('impColName')?.checked),
+        useTitle: Boolean(document.getElementById('impColTitle')?.checked),
+        useMinistry: Boolean(document.getElementById('impColMinistry')?.checked),
+        useJobNumber: Boolean(document.getElementById('impColJobNumber')?.checked),
+        usePassword: Boolean(document.getElementById('impColPassword')?.checked)
+      };
+      appendAuditLog('ACTIVITY', 'حفظ تنسيق استيراد Excel', 'نجاح', sheetName || 'افتراضي');
+      tripleSave(true);
+    }
+    function resetExcelImportPreset() {
+      masterDB.excelImportPreset = null;
+      appendAuditLog('ACTIVITY', 'تصفير تنسيق استيراد Excel', 'نجاح', 'تم التصفير');
+      tripleSave(false);
+      const sheetIdx = Number(document.getElementById('impSheetSelect')?.value || 0);
+      document.getElementById('impColName').checked = true;
+      document.getElementById('impColTitle').checked = true;
+      document.getElementById('impColMinistry').checked = true;
+      document.getElementById('impColJobNumber').checked = true;
+      document.getElementById('impColPassword').checked = false;
+      loadExcelSheetForMapping(sheetIdx);
+      showToast('تم تصفير تنسيق الاستيراد', 'success');
     }
     function rebuildExcelImportCandidates() {
       const sheetIdx = Number(document.getElementById('impSheetSelect').value || 0);
       if (pendingExcelWorkbook && document.getElementById('impSheetSelect').dataset.lastIdx !== String(sheetIdx)) {
         document.getElementById('impSheetSelect').dataset.lastIdx = String(sheetIdx);
-        loadExcelSheetForMapping(sheetIdx);
-        return;
+        loadExcelSheetForMapping(sheetIdx); return;
       }
       const idCol = Number(document.getElementById('impIdColSelect').value || 0);
       const jobNumCol = Number(document.getElementById('impJobNumColSelect').value ?? -1);
@@ -2187,7 +2499,6 @@
       const titleCol = Number(document.getElementById('impTitleColSelect').value ?? -1);
       const minCol = Number(document.getElementById('impMinColSelect').value ?? -1);
       const passCol = Number(document.getElementById('impPassColSelect').value ?? -1);
-
       const items = [];
       pendingExcelRows.forEach((r, idx) => {
         if (!Array.isArray(r)) return;
@@ -2195,15 +2506,13 @@
         if (!/^\d{9}$/.test(id)) return;
         const existing = masterDB.users.find(u => u.id === id);
         items.push({
-          rowIdx: idx + 1,
-          id,
+          rowIdx: idx + 1, id,
           jobNumber: jobNumCol >= 0 ? String(r[jobNumCol] || '').trim() : '',
           name: nameCol >= 0 ? String(r[nameCol] || '').trim() : '',
           jobTitle: titleCol >= 0 ? String(r[titleCol] || '').trim() : '',
           ministry: minCol >= 0 ? String(r[minCol] || '').trim() : '',
           password: passCol >= 0 ? String(r[passCol] || '').trim() : '',
-          isNew: !existing,
-          selected: true
+          isNew: !existing, selected: true
         });
       });
       pendingExcelEmployees = items;
@@ -2211,17 +2520,12 @@
       renderExcelImportPreview();
     }
     function closeExcelEmployeesImportModal() {
-      pendingExcelWorkbook = null;
-      pendingExcelRows = [];
-      pendingExcelEmployees = [];
+      pendingExcelWorkbook = null; pendingExcelRows = []; pendingExcelEmployees = [];
       document.getElementById('impSheetSelect').dataset.lastIdx = '';
       const m = document.getElementById('excelEmployeesImportModal');
       m.classList.add('hidden'); m.classList.remove('flex');
     }
-    function toggleAllExcelImportRows(checked) {
-      pendingExcelEmployees.forEach(x => x.selected = checked);
-      renderExcelImportPreview();
-    }
+    function toggleAllExcelImportRows(checked) { pendingExcelEmployees.forEach(x => x.selected = checked); renderExcelImportPreview(); }
     function renderExcelImportPreview() {
       const useName = document.getElementById('impColName').checked;
       const useTitle = document.getElementById('impColTitle').checked;
@@ -2242,12 +2546,9 @@
           <td class="py-1 px-2 border-l border-slate-200">${useMin ? (item.ministry || '-') : '—'}</td>
           <td class="py-1 px-2 font-bold ${item.isNew ? 'text-emerald-700' : 'text-blue-700'}">${item.isNew ? 'جديد' : 'تحديث'}</td>
         </tr>
-      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">${pendingExcelEmployees.length ? 'لا توجد نتائج مطابقة للبحث' : 'غيّر عمود الهوية أو ورقة العمل لتحديد الصفوف يدوياً'}</td></tr>`;
+      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">لا توجد نتائج مطابقة</td></tr>`;
     }
-    function setExcelImportRowSelected(index, checked) {
-      if (pendingExcelEmployees[index]) pendingExcelEmployees[index].selected = checked;
-      renderExcelImportPreview();
-    }
+    function setExcelImportRowSelected(index, checked) { if (pendingExcelEmployees[index]) pendingExcelEmployees[index].selected = checked; renderExcelImportPreview(); }
     async function applyExcelEmployeesImport() {
       if (!pendingExcelEmployees.some(x => x.selected)) { showToast('اختر صفاً واحداً على الأقل', 'warning'); return; }
       const useName = document.getElementById('impColName').checked;
@@ -2260,52 +2561,25 @@
         const idx = masterDB.users.findIndex(u => u.id === item.id);
         if (idx >= 0) {
           const cur = masterDB.users[idx];
-          masterDB.users[idx] = {
-            ...cur,
-            jobNumber: useJobNum && item.jobNumber ? item.jobNumber : (cur.jobNumber || ''),
-            name: useName && item.name ? item.name : cur.name,
-            jobTitle: useTitle && item.jobTitle ? item.jobTitle : cur.jobTitle,
-            ministry: useMin && item.ministry ? item.ministry : cur.ministry,
-            password: usePass && item.password ? item.password : cur.password,
-            recoveryCode: cur.recoveryCode || generateRecoveryCode()
-          };
-          upsertSavedUserEntry(item.id, masterDB.users[idx].name);
-          updated++;
+          masterDB.users[idx] = { ...cur, jobNumber: useJobNum && item.jobNumber ? item.jobNumber : (cur.jobNumber || ''), name: useName && item.name ? item.name : cur.name, jobTitle: useTitle && item.jobTitle ? item.jobTitle : cur.jobTitle, ministry: useMin && item.ministry ? item.ministry : cur.ministry, password: usePass && item.password ? item.password : cur.password, recoveryCode: cur.recoveryCode || generateRecoveryCode() };
+          upsertSavedUserEntry(item.id, masterDB.users[idx].name); updated++;
         } else {
-          masterDB.users.push({
-            id: item.id,
-            jobNumber: useJobNum ? item.jobNumber : '',
-            name: useName ? item.name : '',
-            jobTitle: useTitle ? item.jobTitle : '',
-            ministry: useMin ? item.ministry : '',
-            password: usePass ? item.password : '',
-            active: true,
-            canEdit: true,
-            canDelete: true,
-            recoveryCode: generateRecoveryCode()
-          });
-          upsertSavedUserEntry(item.id, useName ? item.name : '');
-          added++;
+          masterDB.users.push({ id: item.id, jobNumber: useJobNum ? item.jobNumber : '', name: useName ? item.name : '', jobTitle: useTitle ? item.jobTitle : '', ministry: useMin ? item.ministry : '', password: usePass ? item.password : '', active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: generateRecoveryCode() });
+          upsertSavedUserEntry(item.id, useName ? item.name : ''); added++;
         }
       });
       appendAuditLog('ACTIVITY', 'استيراد موظفين Excel', 'نجاح', `جديد: ${added}، تحديث: ${updated}`);
-      await tripleSave(false);
-      closeExcelEmployeesImportModal();
-      renderAdminPanel();
-      renderSavedUsersList();
+      await tripleSave(false); closeExcelEmployeesImportModal(); renderAdminPanel(); renderSavedUsersList();
       showToast(`تم اعتماد الاستيراد (جديد: ${added}، تحديث: ${updated})`, 'success');
     }
 
-    // سجل الحركات والدخول
     function openAuditLogModal() {
+      if (isSubAdmin() && !getSubAdminPerm('canViewLogs')) { showToast('لا تملك صلاحية عرض سجل الحركات والدخول', 'error'); return; }
       renderAuditLogTable();
       const m = document.getElementById('auditLogModal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
-    function closeAuditLogModal() {
-      const m = document.getElementById('auditLogModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
+    function closeAuditLogModal() { const m = document.getElementById('auditLogModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function renderAuditLogTable() {
       const typeFilter = document.getElementById('auditTypeFilter').value;
       const q = (document.getElementById('auditSearchInput').value || '').trim().toLowerCase();
@@ -2333,16 +2607,16 @@
       a.download = 'audit_logs.csv'; a.click(); URL.revokeObjectURL(a.href);
     }
     function requestClearAuditLog() {
+      if (isSubAdmin() && !getSubAdminPerm('canDelete')) { showToast('لا تملك صلاحية مسح السجل', 'error'); return; }
       openConfirmModal('مسح سجل الحركات والدخول', 'هل تريد تفريغ سجل الحركات والدخول بالكامل؟', () => {
         masterDB.auditLogs = [];
         appendAuditLog('ACTIVITY', 'مسح سجل الحركات', 'نجاح', 'تم التفريغ');
-        tripleSave(true);
-        renderAuditLogTable();
+        tripleSave(true); renderAuditLogTable();
       }, { requireAdminPass: true });
     }
 
-    // حذف سجلات الحضور والانصراف الجماعي (أدمن)
     function openBulkDeleteRecordsModal() {
+      if (isSubAdmin() && !getSubAdminPerm('canBulkDeleteRecords')) { showToast('لا تملك صلاحية حذف سجلات موظفين', 'error'); return; }
       document.getElementById('bulkDeleteSelectAll').checked = false;
       document.getElementById('bulkDeleteEmployeesBody').innerHTML = masterDB.users.map(u => {
         const cnt = getEmployeeRecords(u.id).length;
@@ -2356,14 +2630,10 @@
       const m = document.getElementById('bulkDeleteRecordsModal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
-    function closeBulkDeleteRecordsModal() {
-      const m = document.getElementById('bulkDeleteRecordsModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
-    function toggleBulkDeleteSelectAll(checked) {
-      document.querySelectorAll('.bulk-del-emp-cb').forEach(cb => cb.checked = checked);
-    }
+    function closeBulkDeleteRecordsModal() { const m = document.getElementById('bulkDeleteRecordsModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function toggleBulkDeleteSelectAll(checked) { document.querySelectorAll('.bulk-del-emp-cb').forEach(cb => cb.checked = checked); }
     function requestExecuteBulkDeleteRecords() {
+      if (isSubAdmin() && !getSubAdminPerm('canBulkDeleteRecords')) { showToast('لا تملك صلاحية حذف سجلات موظفين', 'error'); return; }
       const ids = Array.from(document.querySelectorAll('.bulk-del-emp-cb:checked')).map(cb => cb.value);
       if (!ids.length) { showToast('اختر موظفاً واحداً على الأقل', 'warning'); return; }
       const scope = document.getElementById('bulkDeleteScope').value;
@@ -2380,16 +2650,9 @@
       }, { requireAdminPass: true });
     }
 
-    function ensureDropdownItem(key, value) {
-      const v = String(value || '').trim(); if (!v) return;
-      if (!masterDB.dropdowns[key].includes(v)) masterDB.dropdowns[key].push(v);
-    }
+    function ensureDropdownItem(key, value) { const v = String(value || '').trim(); if (!v) return; if (!masterDB.dropdowns[key].includes(v)) masterDB.dropdowns[key].push(v); }
     function closeAllComboLists() { ['from', 'to', 'workPlace'].forEach(k => { const el = document.getElementById(`comboList_${k}`); if (el) el.classList.add('hidden'); }); }
-    function openComboList(key) {
-      closeAllComboLists();
-      const id = key === 'from' ? 'recFrom' : key === 'to' ? 'recTo' : 'recWorkPlace';
-      renderComboList(key, document.getElementById(id).value);
-    }
+    function openComboList(key) { closeAllComboLists(); const id = key === 'from' ? 'recFrom' : key === 'to' ? 'recTo' : 'recWorkPlace'; renderComboList(key, document.getElementById(id).value); }
     function renderComboList(key, filterText = '') {
       const listEl = document.getElementById(`comboList_${key}`); if (!listEl) return;
       const items = (masterDB.dropdowns[key] || []).filter(i => i.toLowerCase().includes(String(filterText || '').trim().toLowerCase()));
@@ -2402,10 +2665,7 @@
       }).join('') : `<div class="px-2 py-1.5 text-[11px] text-slate-400">سيُحفظ تلقائياً</div>`;
       listEl.classList.remove('hidden');
     }
-    function selectComboItem(key, val) {
-      const id = key === 'from' ? 'recFrom' : key === 'to' ? 'recTo' : 'recWorkPlace';
-      document.getElementById(id).value = val; closeAllComboLists();
-    }
+    function selectComboItem(key, val) { const id = key === 'from' ? 'recFrom' : key === 'to' ? 'recTo' : 'recWorkPlace'; document.getElementById(id).value = val; closeAllComboLists(); }
     function deleteComboItem(e, key, val) {
       e.preventDefault(); e.stopPropagation();
       masterDB.dropdowns[key] = masterDB.dropdowns[key].filter(x => x !== val); tripleSave(false);
@@ -2414,23 +2674,19 @@
     }
 
     function applyPermissionsToUI() {
-      const canEdit = canCurrentUserEdit();
-      const canDelete = canCurrentUserDelete();
-      const formBtn = document.querySelector('#attendanceForm button[type="submit"]');
-      if (formBtn) formBtn.disabled = !canEdit;
       const attendanceTimeField = document.getElementById('recTime');
       const lateThresholdField = document.getElementById('recLateThreshold');
-      if (attendanceTimeField) attendanceTimeField.readOnly = !isAdminSession;
-      if (lateThresholdField) lateThresholdField.readOnly = !isAdminSession;
-      const btnDelMonth = document.getElementById('btnDeleteSelectedMonth');
-      const btnClearRec = document.getElementById('btnClearRecords');
-      if (btnDelMonth) btnDelMonth.disabled = !canDelete;
-      if (btnClearRec) btnClearRec.disabled = !canDelete;
+      const canTime = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditAttendanceTime'));
+      const canLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
+      if (attendanceTimeField) attendanceTimeField.readOnly = !canTime;
+      if (lateThresholdField) lateThresholdField.readOnly = !canLate;
+      applyGoalVisibilityToCurrentUser();
     }
 
     async function loadEmployeeIntoUI(emp) {
       if (!emp) return;
-      document.getElementById('activeUserLabel').textContent = isAdminSession ? `ادمين — ${emp.name || emp.id}` : (emp.name || emp.id);
+      const roleLabel = isSuperAdmin() ? 'المدير العام' : (isSubAdmin() ? 'أدمن الإدارة' : (emp.name || emp.id));
+      document.getElementById('activeUserLabel').textContent = isAdminSession ? `${roleLabel} — ${emp.name || emp.id}` : (emp.name || emp.id);
       document.getElementById('empNameInput').value = emp.name || '';
       document.getElementById('empIdInput').value = emp.id || '';
       document.getElementById('empJobNumberInput').value = emp.jobNumber || '';
@@ -2444,11 +2700,8 @@
       document.getElementById('zoomValueLabel').textContent = '100%';
 
       let savedPhoto = masterDB.photos[emp.id] || await getPhotoFromIDB(emp.id);
-      if (savedPhoto) {
-        photoState.rawSrc = savedPhoto; img.src = savedPhoto; img.classList.remove('hidden'); ph.classList.add('hidden'); applyPhotoTransform();
-      } else {
-        photoState.rawSrc = ''; img.src = ''; img.classList.add('hidden'); ph.classList.remove('hidden');
-      }
+      if (savedPhoto) { photoState.rawSrc = savedPhoto; img.src = savedPhoto; img.classList.remove('hidden'); ph.classList.add('hidden'); applyPhotoTransform(); }
+      else { photoState.rawSrc = ''; img.src = ''; img.classList.add('hidden'); ph.classList.remove('hidden'); }
 
       applyPermissionsToUI();
       populateMonthFilter();
@@ -2458,16 +2711,13 @@
       resetAttendanceDateAndTimes();
       attendanceDetailsSnapshot = null;
       lastAttendanceFormStatus = normalizeStatus(document.getElementById('recStatus').value);
-      applyPermissionsToUI();
     }
 
     function setAttendanceTimeToDeviceNow() {
       const field = document.getElementById('recTime');
       if (!field) return;
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      field.value = `${hh}:${mm}`;
+      field.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
 
     function syncCurrentEmployeeMeta() {
@@ -2513,39 +2763,21 @@
     }
     async function saveCroppedPhoto() {
       if (!currentUser || !photoState.rawSrc) return;
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
+      const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = async () => {
-        const size = 240;
-        const scaleFactor = size / 120;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(0, 0, size, size);
-
+        const size = 240, scaleFactor = size / 120;
+        const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d'); ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 0, size, size);
         const drawW = 120 * photoState.zoom * scaleFactor;
         const drawH = (img.naturalHeight / (img.naturalWidth || 1)) * drawW;
-        const dx = (size / 2) + (photoState.offsetX * scaleFactor) - (drawW / 2);
-        const dy = (size / 2) + (photoState.offsetY * scaleFactor) - (drawH / 2);
-        ctx.drawImage(img, dx, dy, drawW, drawH);
-
+        ctx.drawImage(img, (size / 2) + (photoState.offsetX * scaleFactor) - (drawW / 2), (size / 2) + (photoState.offsetY * scaleFactor) - (drawH / 2), drawW, drawH);
         const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
-        photoState.rawSrc = croppedDataUrl;
-        photoState.zoom = 1;
-        photoState.offsetX = 0;
-        photoState.offsetY = 0;
-        document.getElementById('photoZoomSlider').value = 1;
-        document.getElementById('zoomValueLabel').textContent = '100%';
-        const previewEl = document.getElementById('empPhotoPreview');
-        if (previewEl) { previewEl.src = croppedDataUrl; applyPhotoTransform(); }
-
-        masterDB.photos[currentUser.id] = croppedDataUrl;
-        await savePhotoToIDB(currentUser.id, croppedDataUrl);
+        photoState.rawSrc = croppedDataUrl; photoState.zoom = 1; photoState.offsetX = 0; photoState.offsetY = 0;
+        document.getElementById('photoZoomSlider').value = 1; document.getElementById('zoomValueLabel').textContent = '100%';
+        const previewEl = document.getElementById('empPhotoPreview'); if (previewEl) { previewEl.src = croppedDataUrl; applyPhotoTransform(); }
+        masterDB.photos[currentUser.id] = croppedDataUrl; await savePhotoToIDB(currentUser.id, croppedDataUrl);
         appendAuditLog('ACTIVITY', 'حفظ وقص صورة موظف', 'نجاح', currentUser.id);
-        await tripleSave(false);
-        showToast('تم قص الصورة وحفظها بنجاح', 'success');
+        await tripleSave(false); showToast('تم قص الصورة وحفظها بنجاح', 'success');
       };
       img.src = photoState.rawSrc;
     }
@@ -2559,10 +2791,7 @@
     }
 
     function getEmployeeRecords(empId) { return Array.isArray(masterDB.records[empId]) ? masterDB.records[empId] : []; }
-    function saveEmployeeRecords(empId, records) {
-      records.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      masterDB.records[empId] = records; tripleSave(false);
-    }
+    function saveEmployeeRecords(empId, records) { records.sort((a, b) => (a.date || '').localeCompare(b.date || '')); masterDB.records[empId] = records; tripleSave(false); }
     function prefillFormFromLastRecord() {
       if (!currentUser) return;
       const recs = getEmployeeRecords(currentUser.id);
@@ -2598,10 +2827,7 @@
     }
     function restoreAttendanceDetailsSnapshot() {
       if (!attendanceDetailsSnapshot) return;
-      Object.entries(attendanceDetailsSnapshot).forEach(([id, value]) => {
-        const el = document.getElementById(id);
-        if (el) el.value = value;
-      });
+      Object.entries(attendanceDetailsSnapshot).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.value = value; });
       calcFormRowTotal();
     }
     function clearAttendanceDetailsForNonPresent() {
@@ -2611,15 +2837,10 @@
         setAttendanceTimeToDeviceNow();
         const lateField = document.getElementById('recLateThreshold');
         if (lateField) lateField.value = normalizeHHMM(masterDB.lateThreshold || '09:00');
-        lastAttendanceFormStatus = 'حضور';
-        return;
+        lastAttendanceFormStatus = 'حضور'; return;
       }
       if (lastAttendanceFormStatus === 'حضور') attendanceDetailsSnapshot = getAttendanceDetailsSnapshot();
-      ['recTime', 'recLateThreshold', 'recFrom', 'recTo', 'recWorkPlace',
-       'recGoAmount', 'recReturnAmount', 'recTotalAmount', 'recNotes'].forEach(id => {
-        const field = document.getElementById(id);
-        if (field) field.value = '';
-      });
+      ['recTime', 'recLateThreshold', 'recFrom', 'recTo', 'recWorkPlace', 'recGoAmount', 'recReturnAmount', 'recTotalAmount', 'recNotes'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; });
       lastAttendanceFormStatus = status;
     }
     function saveAttendanceRecord(e) {
@@ -2630,75 +2851,40 @@
       const fromPlace = document.getElementById('recFrom').value.trim();
       const toPlace = document.getElementById('recTo').value.trim();
       const workPlace = document.getElementById('recWorkPlace').value.trim();
-      const time = isAdminSession
-        ? normalizeHHMM(document.getElementById('recTime').value || '')
-        : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : '');
-      const lateThreshold = isAdminSession
-        ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00')
-        : normalizeHHMM(masterDB.lateThreshold || '09:00');
-      if (isAdminSession) masterDB.lateThreshold = lateThreshold;
+      const canEditTime = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditAttendanceTime'));
+      const canEditLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
+      const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : '');
+      const lateThreshold = canEditLate ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00') : normalizeHHMM(masterDB.lateThreshold || '09:00');
+      if (canEditLate) masterDB.lateThreshold = lateThreshold;
       const goAmount = parseFloat(document.getElementById('recGoAmount').value) || 0;
       const returnAmount = parseFloat(document.getElementById('recReturnAmount').value) || 0;
       ensureDropdownItem('from', fromPlace); ensureDropdownItem('to', toPlace); ensureDropdownItem('workPlace', workPlace);
-      const rec = {
-        date,
-        day: document.getElementById('recDay').value,
-        status,
-        time: status === 'حضور' ? time : '',
-        lateThreshold: status === 'حضور' ? lateThreshold : '',
-        fromPlace,
-        toPlace,
-        goAmount,
-        returnAmount,
-        totalAmount: goAmount + returnAmount,
-        workPlace,
-        notes: document.getElementById('recNotes').value.trim()
-      };
+      const rec = { date, day: document.getElementById('recDay').value, status, time: status === 'حضور' ? time : '', lateThreshold: status === 'حضور' ? lateThreshold : '', fromPlace, toPlace, goAmount, returnAmount, totalAmount: goAmount + returnAmount, workPlace, notes: document.getElementById('recNotes').value.trim() };
       const records = [...getEmployeeRecords(currentUser.id)];
       const idx = records.findIndex(r => r.date === date);
-      if (idx >= 0) {
-        records[idx] = rec;
-        appendAuditLog('ACTIVITY', 'تعديل سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
-        showToast('تم تحديث السجل', 'success');
-      } else {
-        records.push(rec);
-        appendAuditLog('ACTIVITY', 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
-        showToast('تمت إضافة السجل', 'success');
-      }
+      if (idx >= 0) { records[idx] = rec; appendAuditLog('ACTIVITY', 'تعديل سجل حضور', 'نجاح', `${currentUser.id} - ${date}`); showToast('تم تحديث السجل', 'success'); }
+      else { records.push(rec); appendAuditLog('ACTIVITY', 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`); showToast('تمت إضافة السجل', 'success'); }
       saveEmployeeRecords(currentUser.id, records);
       selectedMonthKey = date.slice(0, 7);
-      populateMonthFilter();
-      renderAttendanceTable();
-      recalculateKPIs();
-
-      // بعد الحفظ: جهّز نموذج الإدخال لسجل حضور جديد دون تغيير السجل الذي تم حفظه.
-      // استعادة لقطة بيانات الحضور السابقة تتم عبر clearAttendanceDetailsForNonPresent
-      // إذا كان المستخدم قد حفظ غياباً أو إجازة.
+      populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
       document.getElementById('recStatus').value = 'حضور';
-      initDefaultDate();
-      clearAttendanceDetailsForNonPresent();
-      scrollToAttendanceEntry();
+      initDefaultDate(); clearAttendanceDetailsForNonPresent(); scrollToAttendanceEntry();
     }
     function editRecordIntoForm(date) {
       if (!currentUser) return;
       if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
       const rec = getEmployeeRecords(currentUser.id).find(r => r.date === date); if (!rec) return;
-      document.getElementById('recDate').value = rec.date;
-      document.getElementById('recDay').value = rec.day;
+      document.getElementById('recDate').value = rec.date; document.getElementById('recDay').value = rec.day;
       document.getElementById('recStatus').value = normalizeStatus(rec.status);
       document.getElementById('recTime').value = normalizeHHMM(rec.time || '');
       document.getElementById('recLateThreshold').value = normalizeHHMM(rec.lateThreshold || masterDB.lateThreshold || '09:00');
-      document.getElementById('recFrom').value = rec.fromPlace || '';
-      document.getElementById('recTo').value = rec.toPlace || '';
-      document.getElementById('recGoAmount').value = rec.goAmount || 0;
-      document.getElementById('recReturnAmount').value = rec.returnAmount || 0;
-      document.getElementById('recWorkPlace').value = rec.workPlace || '';
-      document.getElementById('recNotes').value = rec.notes || '';
+      document.getElementById('recFrom').value = rec.fromPlace || ''; document.getElementById('recTo').value = rec.toPlace || '';
+      document.getElementById('recGoAmount').value = rec.goAmount || 0; document.getElementById('recReturnAmount').value = rec.returnAmount || 0;
+      document.getElementById('recWorkPlace').value = rec.workPlace || ''; document.getElementById('recNotes').value = rec.notes || '';
       calcFormRowTotal();
       attendanceDetailsSnapshot = normalizeStatus(rec.status) === 'حضور' ? getAttendanceDetailsSnapshot() : null;
       lastAttendanceFormStatus = normalizeStatus(rec.status);
-      applyPermissionsToUI();
-      scrollToAttendanceEntry();
+      applyPermissionsToUI(); scrollToAttendanceEntry();
     }
     function deleteRecordReal(date) {
       if (!currentUser) return;
@@ -2716,8 +2902,7 @@
       openConfirmModal('حذف شهر', `حذف جميع سجلات شهر ${formatMonthKeyArabic(selectedMonthKey)}؟`, () => {
         saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey)));
         appendAuditLog('ACTIVITY', 'حذف شهر', 'نجاح', `${currentUser.id} - ${selectedMonthKey}`);
-        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
-        showToast('تم حذف الشهر', 'success');
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); showToast('تم حذف الشهر', 'success');
       }, { requireAdminPass: isAdminSession });
     }
     function confirmClearAllRecords() {
@@ -2729,8 +2914,7 @@
         if (isAll) saveEmployeeRecords(currentUser.id, []);
         else saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey)));
         appendAuditLog('ACTIVITY', 'مسح سجلات', 'نجاح', `${currentUser.id} - ${selectedMonthKey}`);
-        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
-        showToast('تم المسح', 'success');
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); showToast('تم المسح', 'success');
       }, { requireAdminPass: isAdminSession });
     }
 
@@ -2740,26 +2924,19 @@
       const monthRecords = getFilteredRecords(currentUser.id);
       updateStatusFilterCounts(monthRecords);
       const records = monthRecords.filter(r => activeStatusFilters.has(normalizeStatus(r.status)));
-      const canEdit = canCurrentUserEdit();
-      const canDelete = canCurrentUserDelete();
       let goSum = 0, retSum = 0, totSum = 0;
       if (!records.length) {
         tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400">لا توجد سجلات لهذا الشهر</td></tr>`;
-        document.getElementById('tableFooterGoSum').textContent = '0';
-        document.getElementById('tableFooterReturnSum').textContent = '0';
-        document.getElementById('tableFooterTotalSum').textContent = '0';
+        document.getElementById('tableFooterGoSum').textContent = '0'; document.getElementById('tableFooterReturnSum').textContent = '0'; document.getElementById('tableFooterTotalSum').textContent = '0';
         return;
       }
       tbody.innerHTML = records.map((r, i) => {
         const go = parseFloat(r.goAmount) || 0, ret = parseFloat(r.returnAmount) || 0, tot = go + ret;
         goSum += go; retSum += ret; totSum += tot;
-        const st = normalizeStatus(r.status);
-        const bc = getStatusBadgeClass(st);
+        const st = normalizeStatus(r.status); const bc = getStatusBadgeClass(st);
         const normTime = normalizeHHMM(r.time);
         const late = (st === 'حضور' && isLateArrival(normTime, r.lateThreshold));
-        const timeCell = normTime
-          ? `<span class="font-bold">${normTime}</span>${late ? ` <span class="text-rose-600 font-extrabold text-[10px]">تأخير صباحي</span>` : ''}`
-          : '-';
+        const timeCell = normTime ? `<span class="font-bold">${normTime}</span>${late ? ` <span class="text-rose-600 font-extrabold text-[10px]">تأخير صباحي</span>` : ''}` : '-';
         return `<tr class="hover:bg-slate-50">
           <td class="py-1.5 px-2 font-bold text-slate-500 border-l border-slate-200">${i + 1}</td>
           <td class="py-1.5 px-2 font-semibold border-l border-slate-200">${r.date || ''}</td>
@@ -2776,8 +2953,8 @@
           <td class="py-1.5 px-2 text-center no-print">
             <div class="flex justify-center gap-1">
               <button type="button" onclick="previewRecordModal('${r.date}')" class="win-btn bg-blue-100 text-blue-800 text-[10px] py-0.5 px-1.5">معاينة</button>
-              <button type="button" ${canEdit ? '' : 'disabled'} onclick="editRecordIntoForm('${r.date}')" class="win-btn bg-amber-100 text-amber-800 text-[10px] py-0.5 px-1.5 disabled:opacity-40">تعديل</button>
-              <button type="button" ${canDelete ? '' : 'disabled'} onclick="deleteRecordReal('${r.date}')" class="win-btn bg-rose-100 text-rose-800 text-[10px] py-0.5 px-1.5 disabled:opacity-40">حذف</button>
+              <button type="button" onclick="editRecordIntoForm('${r.date}')" class="win-btn bg-amber-100 text-amber-800 text-[10px] py-0.5 px-1.5">تعديل</button>
+              <button type="button" onclick="deleteRecordReal('${r.date}')" class="win-btn bg-rose-100 text-rose-800 text-[10px] py-0.5 px-1.5">حذف</button>
             </div>
           </td>
         </tr>`;
@@ -2788,6 +2965,7 @@
     }
 
     function getCurrentKPIStats() {
+      const target = Math.max(1, Number(masterDB.goalThreshold) || 16);
       let monthWorkDays = 0;
       if (selectedMonthKey && selectedMonthKey !== 'ALL') {
         const [y, m] = selectedMonthKey.split('-').map(Number);
@@ -2803,9 +2981,9 @@
       const leaveDays = records.filter(r => normalizeStatus(r.status).startsWith('إجازة')).length;
       const totalLoggedDays = presentDays + absentDays + leaveDays;
       const availableDays = Math.max(0, monthWorkDays - totalLoggedDays);
-      const remainingTo16 = Math.max(0, 16 - presentDays);
+      const remainingToTarget = Math.max(0, target - presentDays);
       const totalAmount = records.reduce((s, r) => s + ((parseFloat(r.goAmount) || 0) + (parseFloat(r.returnAmount) || 0)), 0);
-      return { monthWorkDays, availableDays, presentDays, absentDays, totalLoggedDays, remainingTo16, totalAmount };
+      return { target, monthWorkDays, availableDays, presentDays, absentDays, totalLoggedDays, remainingToTarget, totalAmount };
     }
     function recalculateKPIs() {
       const s = getCurrentKPIStats();
@@ -2814,23 +2992,17 @@
       document.getElementById('kpiPresentDays').textContent = s.presentDays;
       document.getElementById('kpiAbsentDays').textContent = s.absentDays;
       document.getElementById('kpiTotalLoggedDays').textContent = s.totalLoggedDays;
-      document.getElementById('kpiRemainingTo16').textContent = s.remainingTo16;
+      document.getElementById('kpiRemainingLabel').textContent = `المتبقي لـ ${s.target}`;
+      document.getElementById('kpiRemainingTo16').textContent = s.remainingToTarget;
+      document.getElementById('kpiGoalLabel').textContent = `الهدف (${s.target})`;
       document.getElementById('kpiTotalAmount').textContent = s.totalAmount.toFixed(2).replace(/\.00$/, '');
-      document.getElementById('kpiGoalBadge').textContent = s.remainingTo16 === 0 ? '✓ مكتمل' : 'قيد التحقيق';
+      document.getElementById('kpiGoalBadge').textContent = s.remainingToTarget === 0 ? '✓ مكتمل' : 'قيد التحقيق';
+      applyGoalVisibilityToCurrentUser();
     }
 
     function buildEmployeeExcelWorksheet(wb, employee, records, sheetName, titleText) {
-      const ws = wb.addWorksheet(sheetName, {
-        views: [{ rightToLeft: true, showGridLines: true }]
-      });
-
-      const borderThin = {
-        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
-        left: { style: 'thin', color: { argb: 'FF94A3B8' } },
-        bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
-        right: { style: 'thin', color: { argb: 'FF94A3B8' } }
-      };
-
+      const ws = wb.addWorksheet(sheetName, { views: [{ rightToLeft: true, showGridLines: true }] });
+      const borderThin = { top: { style: 'thin', color: { argb: 'FF94A3B8' } }, left: { style: 'thin', color: { argb: 'FF94A3B8' } }, bottom: { style: 'thin', color: { argb: 'FF94A3B8' } }, right: { style: 'thin', color: { argb: 'FF94A3B8' } } };
       ws.mergeCells('A1:L1');
       const titleCell = ws.getCell('A1');
       titleCell.value = titleText;
@@ -2838,128 +3010,42 @@
       titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
       titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
       ws.getRow(1).height = 30;
-
-      ws.getRow(2).values = [
-        'اسم الموظف', employee.name || '', '',
-        'رقم الهوية', employee.id, '',
-        'المسمى الوظيفي', employee.jobTitle || '', '',
-        'الوزارة / المقر', employee.ministry || '', ''
-      ];
-      ws.mergeCells('B2:C2');
-      ws.mergeCells('E2:F2');
-      ws.mergeCells('H2:I2');
-      ws.mergeCells('K2:L2');
-      ws.getRow(2).height = 24;
+      ws.getRow(2).values = ['اسم الموظف', employee.name || '', '', 'رقم الهوية', employee.id, '', 'المسمى الوظيفي', employee.jobTitle || '', '', 'الوزارة / المقر', employee.ministry || '', ''];
+      ws.mergeCells('B2:C2'); ws.mergeCells('E2:F2'); ws.mergeCells('H2:I2'); ws.mergeCells('K2:L2'); ws.getRow(2).height = 24;
       for (let c = 1; c <= 12; c++) {
-        const cell = ws.getCell(2, c);
-        cell.border = borderThin;
-        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-        if ([1, 4, 7, 10].includes(c)) {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
-          cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-        } else {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-          cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FF0F172A' } };
-        }
+        const cell = ws.getCell(2, c); cell.border = borderThin; cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        if ([1, 4, 7, 10].includes(c)) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FFFFFFFF' } }; }
+        else { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }; cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FF0F172A' } }; }
       }
-
       ws.addRow([]);
-
       const headers = ['م', 'التاريخ', 'اليوم', 'الحالة', 'ساعة الحضور', 'من', 'إلى', 'الذهاب', 'الإياب', 'الإجمالي', 'مكان الدوام', 'ملاحظات'];
-      const headerRow = ws.addRow(headers);
-      headerRow.height = 26;
-      headerRow.eachCell((cell) => {
-        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
-        cell.alignment = { vertical: 'middle', horizontal: 'center' };
-        cell.border = borderThin;
-      });
-
+      const headerRow = ws.addRow(headers); headerRow.height = 26;
+      headerRow.eachCell((cell) => { cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }; cell.alignment = { vertical: 'middle', horizontal: 'center' }; cell.border = borderThin; });
       let goSum = 0, retSum = 0, totSum = 0;
-
       records.forEach((r, idx) => {
-        const go = parseFloat(r.goAmount) || 0;
-        const ret = parseFloat(r.returnAmount) || 0;
-        const tot = go + ret;
+        const go = parseFloat(r.goAmount) || 0, ret = parseFloat(r.returnAmount) || 0, tot = go + ret;
         goSum += go; retSum += ret; totSum += tot;
-
-        const st = normalizeStatus(r.status);
-        const normTime = normalizeHHMM(r.time);
+        const st = normalizeStatus(r.status); const normTime = normalizeHHMM(r.time);
         const late = (st === 'حضور' && isLateArrival(normTime, r.lateThreshold));
-        const timeText = normTime ? (late ? `${normTime} (تأخير صباحي)` : normTime) : '';
-
-        const row = ws.addRow([
-          idx + 1,
-          r.date || '',
-          r.day || '',
-          st,
-          timeText,
-          r.fromPlace || '',
-          r.toPlace || '',
-          go,
-          ret,
-          tot,
-          r.workPlace || '',
-          r.notes || ''
-        ]);
+        const row = ws.addRow([idx + 1, r.date || '', r.day || '', st, normTime ? (late ? `${normTime} (تأخير صباحي)` : normTime) : '', r.fromPlace || '', r.toPlace || '', go, ret, tot, r.workPlace || '', r.notes || '']);
         row.height = 22;
-
         const isEven = idx % 2 === 1;
         row.eachCell((cell, colNumber) => {
-          cell.border = borderThin;
-          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          cell.border = borderThin; cell.alignment = { vertical: 'middle', horizontal: 'center' };
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isEven ? 'FFF1F5F9' : 'FFFFFFFF' } };
           cell.font = { name: 'Cairo', size: 10, color: { argb: 'FF0F172A' } };
-
-          if (colNumber === 4) {
-            const stStyle = getStatusExcelStyle(st);
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: stStyle.fg } };
-            cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: stStyle.font } };
-          }
-          if (colNumber === 5 && late) {
-            cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FFDC2626' } };
-          }
-          if (colNumber === 10) {
-            cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FF047857' } };
-          }
+          if (colNumber === 4) { const stStyle = getStatusExcelStyle(st); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: stStyle.fg } }; cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: stStyle.font } }; }
+          if (colNumber === 5 && late) cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FFDC2626' } };
+          if (colNumber === 10) cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FF047857' } };
         });
       });
-
       const totalRowIdx = ws.lastRow.number + 1;
-      ws.mergeCells(`A${totalRowIdx}:G${totalRowIdx}`);
-      const labelCell = ws.getCell(`A${totalRowIdx}`);
-      labelCell.value = 'إجمالي المواصلات الكلي:';
-      labelCell.alignment = { vertical: 'middle', horizontal: 'center' };
-
-      ws.getCell(totalRowIdx, 8).value = goSum;
-      ws.getCell(totalRowIdx, 9).value = retSum;
-      ws.getCell(totalRowIdx, 10).value = totSum;
-
-      ws.mergeCells(`K${totalRowIdx}:L${totalRowIdx}`);
-      const unitCell = ws.getCell(totalRowIdx, 11);
-      unitCell.value = 'شيكل';
-      unitCell.alignment = { vertical: 'middle', horizontal: 'center' };
-
+      ws.mergeCells(`A${totalRowIdx}:G${totalRowIdx}`); ws.getCell(`A${totalRowIdx}`).value = 'إجمالي المواصلات الكلي:';
+      ws.getCell(totalRowIdx, 8).value = goSum; ws.getCell(totalRowIdx, 9).value = retSum; ws.getCell(totalRowIdx, 10).value = totSum;
+      ws.mergeCells(`K${totalRowIdx}:L${totalRowIdx}`); ws.getCell(totalRowIdx, 11).value = 'شيكل';
       ws.getRow(totalRowIdx).height = 26;
-      for (let c = 1; c <= 12; c++) {
-        const cell = ws.getCell(totalRowIdx, c);
-        cell.border = borderThin;
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c === 10 ? 'FFA7F3D0' : 'FFD1FAE5' } };
-        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FF064E3B' } };
-        cell.alignment = { vertical: 'middle', horizontal: 'center' };
-      }
-
-      ws.columns.forEach((column) => {
-        let maxLen = 6;
-        column.eachCell({ includeEmpty: false }, (cell) => {
-          if (cell.isMerged && cell.master !== cell) return;
-          const val = cell.value == null ? '' : String(cell.value);
-          const len = val.length;
-          if (len > maxLen) maxLen = len;
-        });
-        column.width = Math.min(Math.max(maxLen + 4, 8), 42);
-      });
-
+      for (let c = 1; c <= 12; c++) { const cell = ws.getCell(totalRowIdx, c); cell.border = borderThin; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c === 10 ? 'FFA7F3D0' : 'FFD1FAE5' } }; cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FF064E3B' } }; cell.alignment = { vertical: 'middle', horizontal: 'center' }; }
+      ws.columns.forEach((column) => { let maxLen = 6; column.eachCell({ includeEmpty: false }, (cell) => { if (cell.isMerged && cell.master !== cell) return; maxLen = Math.max(maxLen, String(cell.value ?? '').length); }); column.width = Math.min(Math.max(maxLen + 4, 8), 42); });
       return ws;
     }
 
@@ -2967,24 +3053,11 @@
       try {
         const buffer = await wb.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        if (!window.showSaveFilePicker) {
-          showToast('المتصفح لا يدعم نافذة اختيار مكان الحفظ (استخدم Edge أو Chrome)', 'error');
-          return false;
-        }
-        const handle = await window.showSaveFilePicker({
-          suggestedName: fileName,
-          types: [{
-            description: 'Excel Workbook',
-            accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
-          }]
-        });
-        const writable = await handle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        appendAuditLog('ACTIVITY', 'تصدير Excel', 'نجاح', auditDetails || fileName);
-        tripleSave(false);
-        showToast('تم حفظ ملف Excel في المكان المختار بنجاح', 'success');
-        return true;
+        if (!window.showSaveFilePicker) { showToast('المتصفح لا يدعم نافذة اختيار مكان الحفظ', 'error'); return false; }
+        const handle = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'Excel Workbook', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }] });
+        const writable = await handle.createWritable(); await writable.write(blob); await writable.close();
+        appendAuditLog('ACTIVITY', 'تصدير Excel', 'نجاح', auditDetails || fileName); tripleSave(false);
+        showToast('تم حفظ ملف Excel بنجاح', 'success'); return true;
       } catch (err) {
         if (err && err.name === 'AbortError') showToast('تم إلغاء حفظ الملف', 'warning');
         else showToast('تعذر حفظ ملف Excel', 'error');
@@ -2996,63 +3069,40 @@
       const parts = String(employee?.name || employee?.id || 'موظف').trim().split(/\s+/).filter(Boolean);
       const baseName = parts.length >= 3 ? `${parts[0]} ${parts[1]} ${parts[parts.length - 1]}` : (parts.join(' ') || String(employee?.id || 'موظف'));
       const cleaned = baseName.replace(/[\\\/?*\[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'موظف';
-      let candidate = cleaned;
-      let n = 2;
-      while (usedNames.has(candidate.toLocaleLowerCase())) {
-        const suffix = ` (${n++})`;
-        candidate = cleaned.slice(0, Math.max(1, 31 - suffix.length)) + suffix;
-      }
-      usedNames.add(candidate.toLocaleLowerCase());
-      return candidate;
+      let candidate = cleaned, n = 2;
+      while (usedNames.has(candidate.toLocaleLowerCase())) { const suffix = ` (${n++})`; candidate = cleaned.slice(0, Math.max(1, 31 - suffix.length)) + suffix; }
+      usedNames.add(candidate.toLocaleLowerCase()); return candidate;
     }
 
     async function exportToExcel() {
-      if (!currentUser) return;
-      if (typeof ExcelJS === 'undefined') { showToast('مكتبة ExcelJS غير متوفرة حالياً', 'error'); return; }
+      if (isSubAdmin() && !getSubAdminPerm('canExportExcel')) { showToast('لا تملك صلاحية تصدير Excel', 'error'); return; }
+      if (!currentUser || typeof ExcelJS === 'undefined') return;
       const records = getFilteredRecords(currentUser.id);
       const fileName = `${currentUser.id}_كشف_المواصلات_${selectedMonthKey}.xlsx`;
       const wb = new ExcelJS.Workbook();
-      const sheetName = makeUniqueExcelSheetName(currentUser, new Set());
-      buildEmployeeExcelWorksheet(wb, currentUser, records, sheetName, document.getElementById('pageMainTitle').textContent);
+      buildEmployeeExcelWorksheet(wb, currentUser, records, makeUniqueExcelSheetName(currentUser, new Set()), document.getElementById('pageMainTitle').textContent);
       await saveExcelWorkbookAs(wb, fileName, `${currentUser.id} - ${fileName}`);
     }
 
     async function exportSelectedEmployeesToExcel() {
-      if (!isAdminSession) { showToast('تصدير سجلات الموظفين المحددين متاح للأدمن فقط', 'error'); return; }
-      if (typeof ExcelJS === 'undefined') { showToast('مكتبة ExcelJS غير متوفرة حالياً', 'error'); return; }
+      if (!isAdminSession) { showToast('متاح للأدمن فقط', 'error'); return; }
+      if (isSubAdmin() && !getSubAdminPerm('canExportExcel')) { showToast('لا تملك صلاحية تصدير Excel', 'error'); return; }
+      if (typeof ExcelJS === 'undefined') return;
       const selected = masterDB.users.filter(emp => selectedAdminEmployeeIds.has(emp.id));
       if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل للتصدير', 'warning'); return; }
-      const wb = new ExcelJS.Workbook();
-      const usedNames = new Set();
-      selected.forEach(emp => {
-        const sheetName = makeUniqueExcelSheetName(emp, usedNames);
-        const records = getEmployeeRecords(emp.id);
-        const title = `كشف حركة مواصلات الموظف الشهرية - ${emp.name || emp.id}`;
-        buildEmployeeExcelWorksheet(wb, emp, records, sheetName, title);
-      });
-      const fileName = `كشف_مواصلات_الموظفين_المحددين_${getLocalDateISO()}.xlsx`;
-      await saveExcelWorkbookAs(wb, fileName, `تصدير ${selected.length} موظف: ${fileName}`);
+      const wb = new ExcelJS.Workbook(); const usedNames = new Set();
+      selected.forEach(emp => buildEmployeeExcelWorksheet(wb, emp, getEmployeeRecords(emp.id), makeUniqueExcelSheetName(emp, usedNames), `كشف حركة مواصلات الموظف الشهرية - ${emp.name || emp.id}`));
+      await saveExcelWorkbookAs(wb, `كشف_مواصلات_الموظفين_المحددين_${getLocalDateISO()}.xlsx`, `تصدير ${selected.length} موظف`);
     }
 
-    function normalizeExcelHeader(value) {
-      return String(value ?? '').trim().toLowerCase().replace(/[\s\u0640:：()（）\[\]【】_-]+/g, '');
-    }
+    function normalizeExcelHeader(value) { return String(value ?? '').trim().toLowerCase().replace(/[\s\u0640:：()（）\[\]【】_-]+/g, ''); }
     function excelCellDateToISO(value) {
-      if (value instanceof Date && !isNaN(value.getTime())) {
-        return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
-      }
-      if (typeof value === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
-        const parsed = XLSX.SSF.parse_date_code(value);
-        if (parsed && parsed.y && parsed.m && parsed.d) return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
-      }
+      if (value instanceof Date && !isNaN(value.getTime())) return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+      if (typeof value === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) { const parsed = XLSX.SSF.parse_date_code(value); if (parsed && parsed.y && parsed.m && parsed.d) return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`; }
       const raw = String(value ?? '').trim();
-      let m = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-      let iso = '';
+      let m = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/), iso = '';
       if (m) iso = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
-      else {
-        m = raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-        if (m) iso = `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
-      }
+      else { m = raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/); if (m) iso = `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`; }
       if (!iso) return '';
       const [year, month, day] = iso.split('-').map(Number);
       const check = new Date(year, month - 1, day);
@@ -3060,310 +3110,108 @@
     }
     function parseExcelAmount(value, fallback = 0) {
       if (value === null || value === undefined || String(value).trim() === '') return fallback;
-      const cleaned = String(value).replace(/[,،]/g, '').replace(/[^0-9.\-]/g, '');
-      const parsed = Number(cleaned);
+      const parsed = Number(String(value).replace(/[,،]/g, '').replace(/[^0-9.\-]/g, ''));
       return Number.isFinite(parsed) ? parsed : fallback;
     }
     function handleExcelImport(event) {
-      const file = event.target.files[0];
-      if (!file || !currentUser || typeof XLSX === 'undefined') return;
+      if (isSubAdmin() && !getSubAdminPerm('canImportExcel')) { showToast('لا تملك صلاحية استيراد Excel', 'error'); event.target.value = ''; return; }
+      const file = event.target.files[0]; if (!file || !currentUser || typeof XLSX === 'undefined') return;
       if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية الاستيراد أو التعديل', 'error'); event.target.value = ''; return; }
-      const input = event.target;
-      const reader = new FileReader();
+      const input = event.target; const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
-          if (!wb.SheetNames || !wb.SheetNames.length) throw new Error('empty-workbook');
-
-          // اختر ورقة الموظف الحالي، ولا تستخدم الورقة الأولى كخيار افتراضي.
-          const normalizeEmployeeKey = (value) => String(value ?? '')
-            .normalize('NFKC')
-            .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-            .replace(/[\\/\\?*\\[\\]:()（）_-]+/g, '')
-            .replace(/\s+/g, '')
-            .trim()
-            .toLocaleLowerCase();
-
-          const currentEmployeeName = String(currentUser.name || '').trim();
-          const expectedSheetName = makeUniqueExcelSheetName(currentUser, new Set());
-          const expectedNameKey = normalizeEmployeeKey(expectedSheetName);
-          const currentNameKey = normalizeEmployeeKey(currentEmployeeName);
+          const normalizeEmployeeKey = (value) => String(value ?? '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\\/\\?*\\[\\]:()（）_-]+/g, '').replace(/\s+/g, '').trim().toLocaleLowerCase();
+          const expectedNameKey = normalizeEmployeeKey(makeUniqueExcelSheetName(currentUser, new Set()));
+          const currentNameKey = normalizeEmployeeKey(String(currentUser.name || '').trim());
           const currentIdKey = String(currentUser.id || '').replace(/\D/g, '');
-
-          // التصدير الجماعي يضع رقم الهوية في الصف الثاني؛ نعتمده أولاً
-          // حتى نميّز بين موظفين يحملان الاسم نفسه.
-          const sheetsWithId = [];
-          const sheetsWithName = [];
+          const sheetsWithId = [], sheetsWithName = [];
           wb.SheetNames.forEach((sheetName) => {
-            const sheetRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {
-              header: 1, defval: '', raw: true
-            });
+            const sheetRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: true });
             let sheetEmployeeId = '';
             for (let r = 0; r < Math.min(sheetRows.length, 5); r++) {
               const row = sheetRows[r] || [];
               for (let c = 0; c < row.length; c++) {
-                if (normalizeExcelHeader(row[c]) === normalizeExcelHeader('رقم الهوية')) {
-                  sheetEmployeeId = String(row[c + 1] ?? '').replace(/\D/g, '');
-                  break;
-                }
+                if (normalizeExcelHeader(row[c]) === normalizeExcelHeader('رقم الهوية')) { sheetEmployeeId = String(row[c + 1] ?? '').replace(/\D/g, ''); break; }
               }
               if (sheetEmployeeId) break;
             }
-            if (currentIdKey && sheetEmployeeId && sheetEmployeeId === currentIdKey) {
-              sheetsWithId.push(sheetName);
-            }
-
+            if (currentIdKey && sheetEmployeeId && sheetEmployeeId === currentIdKey) sheetsWithId.push(sheetName);
             const sheetNameKey = normalizeEmployeeKey(sheetName);
-            if (sheetNameKey === expectedNameKey || (currentNameKey && sheetNameKey === currentNameKey)) {
-              sheetsWithName.push(sheetName);
-            }
+            if (sheetNameKey === expectedNameKey || (currentNameKey && sheetNameKey === currentNameKey)) sheetsWithName.push(sheetName);
           });
-
-          let matchedSheetName = '';
-          if (sheetsWithId.length === 1) {
-            matchedSheetName = sheetsWithId[0];
-          } else if (sheetsWithId.length > 1) {
-            throw new Error('ambiguous-employee-sheet');
-          } else if (sheetsWithName.length === 1) {
-            matchedSheetName = sheetsWithName[0];
-          } else if (sheetsWithName.length > 1) {
-            throw new Error('ambiguous-employee-sheet');
-          } else {
-            throw new Error('employee-sheet-not-found');
-          }
-
-          const sheet = wb.Sheets[matchedSheetName];
-          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
-          const aliases = {
-            date: ['التاريخ', 'date'], day: ['اليوم', 'day'], status: ['الحالة', 'النوع', 'status'],
-            time: ['ساعةالحضور', 'وقتالحضور', 'ساعةالدوام', 'time'], fromPlace: ['من', 'مكانالذهاب', 'from'],
-            toPlace: ['الى', 'إلى', 'مكانالعودة', 'to'], goAmount: ['الذهاب', 'مبلغالذهاب', 'goamount'],
-            returnAmount: ['الإياب', 'الاياب', 'مبلغالإياب', 'مبلغالاياب', 'returnamount'],
-            totalAmount: ['الإجمالي', 'الاجمالي', 'المجموع', 'total'],
-            workPlace: ['مكانالدوام', 'مقرالدوام', 'workplace'], notes: ['ملاحظات', 'ملاحظة', 'notes']
-          };
-          const aliasMap = new Map();
-          Object.entries(aliases).forEach(([key, list]) => list.forEach(alias => aliasMap.set(normalizeExcelHeader(alias), key)));
-          let headerIndex = -1;
-          let columnMap = {};
+          const matchedSheetName = sheetsWithId.length === 1 ? sheetsWithId[0] : (sheetsWithName.length === 1 ? sheetsWithName[0] : '');
+          if (!matchedSheetName) throw new Error('sheet-not-found');
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[matchedSheetName], { header: 1, defval: '', raw: true });
+          const aliases = { date: ['التاريخ', 'date'], day: ['اليوم', 'day'], status: ['الحالة', 'النوع', 'status'], time: ['ساعةالحضور', 'وقتالحضور', 'time'], fromPlace: ['من', 'from'], toPlace: ['الى', 'إلى', 'to'], goAmount: ['الذهاب', 'goamount'], returnAmount: ['الإياب', 'الاياب', 'returnamount'], workPlace: ['مكانالدوام', 'workplace'], notes: ['ملاحظات', 'notes'] };
+          const aliasMap = new Map(); Object.entries(aliases).forEach(([k, list]) => list.forEach(a => aliasMap.set(normalizeExcelHeader(a), k)));
+          let headerIndex = -1, columnMap = {};
           for (let i = 0; i < Math.min(rows.length, 30); i++) {
-            const candidate = {};
-            (rows[i] || []).forEach((cell, col) => {
-              const key = aliasMap.get(normalizeExcelHeader(cell));
-              if (key && candidate[key] === undefined) candidate[key] = col;
-            });
-            if (candidate.date !== undefined && Object.keys(candidate).length >= 3) {
-              headerIndex = i;
-              columnMap = candidate;
-              break;
-            }
+            const candidate = {}; (rows[i] || []).forEach((cell, col) => { const key = aliasMap.get(normalizeExcelHeader(cell)); if (key && candidate[key] === undefined) candidate[key] = col; });
+            if (candidate.date !== undefined && Object.keys(candidate).length >= 3) { headerIndex = i; columnMap = candidate; break; }
           }
           if (headerIndex < 0) throw new Error('unmatched-template');
-
           const recs = [...getEmployeeRecords(currentUser.id)];
           const knownStatuses = new Set(['حضور', 'غياب', 'إجازة عادية', 'إجازة رسمية', 'إجازة طارئة']);
-          let imported = 0;
-          let skipped = 0;
+          let imported = 0, skipped = 0;
           for (let i = headerIndex + 1; i < rows.length; i++) {
-            const row = rows[i] || [];
-            if (!row.some(cell => String(cell ?? '').trim() !== '')) continue;
-            const date = excelCellDateToISO(row[columnMap.date]);
-            if (!date) {
-              if (/^\d+$/.test(String(row[0] ?? '').trim())) skipped++;
-              continue;
-            }
+            const row = rows[i] || []; if (!row.some(cell => String(cell ?? '').trim() !== '')) continue;
+            const date = excelCellDateToISO(row[columnMap.date]); if (!date) { if (/^\d+$/.test(String(row[0] ?? '').trim())) skipped++; continue; }
             const existingIndex = recs.findIndex(record => record.date === date);
             const existing = existingIndex >= 0 ? recs[existingIndex] : {};
-            const readText = (key, oldValue = '') => {
-              if (columnMap[key] === undefined) return oldValue;
-              const value = row[columnMap[key]];
-              return value === null || value === undefined || String(value).trim() === '' ? oldValue : String(value).trim();
-            };
-            const statusRaw = readText('status', existing.status || 'حضور');
-            const status = normalizeStatus(statusRaw);
-            if (!knownStatuses.has(status)) { skipped++; continue; }
-            const timeRaw = readText('time', existing.time || '');
-            const time = normalizeHHMM(String(timeRaw).replace(/\s*\(تأخير صباحي\)/g, '').trim());
-            const fromPlace = readText('fromPlace', existing.fromPlace || '');
-            const toPlace = readText('toPlace', existing.toPlace || '');
-            const workPlace = readText('workPlace', existing.workPlace || '');
-            const notes = readText('notes', existing.notes || '');
+            const readText = (key, oldValue = '') => columnMap[key] === undefined || String(row[columnMap[key]] ?? '').trim() === '' ? oldValue : String(row[columnMap[key]]).trim();
+            const status = normalizeStatus(readText('status', existing.status || 'حضور')); if (!knownStatuses.has(status)) { skipped++; continue; }
+            const time = normalizeHHMM(String(readText('time', existing.time || '')).replace(/\s*\(تأخير صباحي\)/g, '').trim());
             const goAmount = columnMap.goAmount === undefined ? (Number(existing.goAmount) || 0) : parseExcelAmount(row[columnMap.goAmount], Number(existing.goAmount) || 0);
             const returnAmount = columnMap.returnAmount === undefined ? (Number(existing.returnAmount) || 0) : parseExcelAmount(row[columnMap.returnAmount], Number(existing.returnAmount) || 0);
-            const day = readText('day', existing.day || (() => {
-              const d = new Date(`${date}T12:00:00`);
-              return isNaN(d.getTime()) ? '' : ARABIC_DAYS[d.getDay()];
-            })());
-            const rec = {
-              ...existing,
-              date,
-              day,
-              status,
-              time: status === 'حضور' ? time : '',
-              lateThreshold: status === 'حضور' ? (existing.lateThreshold || masterDB.lateThreshold || '09:00') : '',
-              fromPlace: status === 'حضور' ? fromPlace : '',
-              toPlace: status === 'حضور' ? toPlace : '',
-              goAmount: status === 'حضور' ? goAmount : 0,
-              returnAmount: status === 'حضور' ? returnAmount : 0,
-              totalAmount: status === 'حضور' ? goAmount + returnAmount : 0,
-              workPlace: status === 'حضور' ? workPlace : '',
-              notes: status === 'حضور' ? notes : ''
-            };
-            if (existingIndex >= 0) recs[existingIndex] = rec;
-            else recs.push(rec);
-            imported++;
+            const rec = { ...existing, date, day: readText('day', existing.day || ARABIC_DAYS[new Date(`${date}T12:00:00`).getDay()]), status, time: status === 'حضور' ? time : '', lateThreshold: status === 'حضور' ? (existing.lateThreshold || masterDB.lateThreshold || '09:00') : '', fromPlace: status === 'حضور' ? readText('fromPlace', existing.fromPlace || '') : '', toPlace: status === 'حضور' ? readText('toPlace', existing.toPlace || '') : '', goAmount: status === 'حضور' ? goAmount : 0, returnAmount: status === 'حضور' ? returnAmount : 0, totalAmount: status === 'حضور' ? goAmount + returnAmount : 0, workPlace: status === 'حضور' ? readText('workPlace', existing.workPlace || '') : '', notes: status === 'حضور' ? readText('notes', existing.notes || '') : '' };
+            if (existingIndex >= 0) recs[existingIndex] = rec; else recs.push(rec); imported++;
           }
           if (!imported) throw new Error('no-valid-records');
           appendAuditLog('ACTIVITY', 'استيراد سجلات Excel', 'نجاح', `${currentUser.id}: ${imported} سجل`);
-          saveEmployeeRecords(currentUser.id, recs);
-          populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
-          showToast(skipped ? `تم استيراد ${imported} سجل وتجاوز ${skipped} صف غير صالح` : `تم استيراد ${imported} سجل`, skipped ? 'warning' : 'success');
-        } catch {
-          showToast('ملف اكسل غير مطابق', 'error');
-        } finally {
-          input.value = '';
-        }
+          saveEmployeeRecords(currentUser.id, recs); populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
+          showToast(`تم استيراد ${imported} سجل`, 'success');
+        } catch { showToast('ملف اكسل غير مطابق', 'error'); } finally { input.value = ''; }
       };
-      reader.onerror = () => { showToast('ملف اكسل غير مطابق', 'error'); input.value = ''; };
       reader.readAsArrayBuffer(file);
     }
 
-
     const DEFAULT_ADMIN_WHATSAPP = '00972597993622';
-    function getAdminWhatsAppNumber() {
-      return (masterDB.adminWhatsApp || DEFAULT_ADMIN_WHATSAPP).trim() || DEFAULT_ADMIN_WHATSAPP;
-    }
-    function openAdminWhatsApp() {
-      const digits = getAdminWhatsAppNumber().replace(/\D/g, '').replace(/^00/, '');
-      const url = `https://wa.me/${digits}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-    function saveAdminWhatsAppNumber() {
-      const inp = document.getElementById('adminWhatsAppInput');
-      if (!inp) return;
-      masterDB.adminWhatsApp = inp.value.trim() || DEFAULT_ADMIN_WHATSAPP;
-      inp.value = masterDB.adminWhatsApp;
-      appendAuditLog('ACTIVITY', 'تحديث رقم واتساب الأدمن', 'نجاح', masterDB.adminWhatsApp);
-      tripleSave(true);
-    }
-    function createAppShortcut() {
-      try {
-        const shortcutName = 'برنامج الحضور والانصراف';
-        const href = window.location.href;
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        const urlContent = `[InternetShortcut]\r\nURL=${href}\r\nIconFile=icon.png\r\nIconIndex=0\r\n`;
-        const blob = new Blob([urlContent], { type: 'text/internet-shortcut' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${shortcutName}.url`;
-        a.click();
-        URL.revokeObjectURL(a.href);
-        if (isMobile) {
-          showToast('للجوال: استخدم «إضافة إلى الشاشة الرئيسية» من قائمة المتصفح لتثبيت أيقونة «برنامج الحضور والانصراف».', 'info');
-        } else {
-          showToast('تم تنزيل «برنامج الحضور والانصراف.url» — انقله إلى سطح المكتب (أو ثبّت التطبيق من Edge/Chrome).', 'success');
-        }
-      } catch {
-        showToast('تعذر إنشاء الاختصار تلقائياً', 'warning');
-      }
-    }
+    function getAdminWhatsAppNumber() { return (masterDB.adminWhatsApp || DEFAULT_ADMIN_WHATSAPP).trim() || DEFAULT_ADMIN_WHATSAPP; }
+    function openAdminWhatsApp() { const digits = getAdminWhatsAppNumber().replace(/\D/g, '').replace(/^00/, ''); window.open(`https://wa.me/${digits}`, '_blank', 'noopener,noreferrer'); }
+    function saveAdminWhatsAppNumber() { if (!isSuperAdmin()) { showToast('تعديل رقم واتساب الأدمن متاح للمدير العام فقط', 'error'); return; } const inp = document.getElementById('adminWhatsAppInput'); if (!inp) return; masterDB.adminWhatsApp = inp.value.trim() || DEFAULT_ADMIN_WHATSAPP; inp.value = masterDB.adminWhatsApp; appendAuditLog('ACTIVITY', 'تحديث رقم واتساب الأدمن', 'نجاح', masterDB.adminWhatsApp); tripleSave(true); }
     function selectVisibleExcelImportRows(checked) {
       const q = (document.getElementById('impSearchInput')?.value || '').trim().toLowerCase();
-      pendingExcelEmployees.forEach(item => {
-        const match = !q || `${item.id} ${item.jobNumber || ''} ${item.name || ''} ${item.jobTitle || ''} ${item.ministry || ''}`.toLowerCase().includes(q);
-        if (match) item.selected = checked;
-      });
+      pendingExcelEmployees.forEach(item => { if (!q || `${item.id} ${item.jobNumber || ''} ${item.name || ''} ${item.jobTitle || ''} ${item.ministry || ''}`.toLowerCase().includes(q)) item.selected = checked; });
       renderExcelImportPreview();
     }
 
     Object.assign(window, {
-      fetchDbAndUnlockLogin,
-      openAdminWhatsApp,
-      saveAdminWhatsAppNumber,
-      createAppShortcut,
-      selectVisibleExcelImportRows,
-      openPasswordModal,
-      closePasswordModal,
-      switchPasswordTab,
-      handleEmployeeChangePassword,
-      handleResetPasswordWithCode,
-      handleSubmitPasswordResetRequest,
-      openPasswordRequestsModal,
-      closePasswordRequestsModal,
-      approvePasswordRequest,
-      rejectPasswordRequest,
-      copyRecoveryCodeAlert,
-      closeRecoveryCodeAlertModal,
-      tripleSave,
-      saveMasterDatabase,
-      saveToCloudSupabase,
-      loadFromCloudSupabase,
-      toggleAdminPanel,
-      logout,
-      exportUsersDbEncFile,
-      importUsersDbEnc,
-      handleLogin,
-      fillLoginUser,
-      removeSavedUser,
-      openAddEmployeeModal,
-      saveEmployeeFromAdmin,
-      closeEmployeeFormDrawer,
-      toggleAllStatusFilters,
-      onStatusFilterChange,
-      saveAdminPasswordFromTable,
-      saveAdminManagementPasswordFromTable,
-      toggleEmployeePermission,
-      bulkSetPermissions,
-      selectAllAdminEmployees,
-      toggleAdminEmployeeSelection,
-      bulkEditSelectedEmployee,
-      bulkSetSelectedEmployeesActive,
-      bulkDeleteSelectedEmployees,
-      exportSelectedEmployeesToExcel,
-      switchToEmployee,
-      editEmployeeInAdmin,
-      toggleEmployeeActive,
-      confirmDeleteEmployee,
-      handleExcelEmployeesFile,
-      rebuildExcelImportCandidates,
-      closeExcelEmployeesImportModal,
-      toggleAllExcelImportRows,
-      renderExcelImportPreview,
-      setExcelImportRowSelected,
-      applyExcelEmployeesImport,
-      openAuditLogModal,
-      closeAuditLogModal,
-      renderAuditLogTable,
-      exportAuditLogCSV,
-      requestClearAuditLog,
-      openBulkDeleteRecordsModal,
-      closeBulkDeleteRecordsModal,
-      toggleBulkDeleteSelectAll,
-      requestExecuteBulkDeleteRecords,
-      syncCurrentEmployeeMeta,
-      handlePhotoUpload,
-      onPhotoZoomChange,
-      saveCroppedPhoto,
-      clearEmployeePhoto,
-      updateDayNameFromDate,
-      saveLateThresholdSetting,
-      openComboList,
-      renderComboList,
-      selectComboItem,
-      deleteComboItem,
-      calcFormRowTotal,
-      clearAttendanceDetailsForNonPresent,
-      saveAttendanceRecord,
-      exportToExcel,
-      handleExcelImport,
-      onMonthFilterChange,
-      confirmDeleteSelectedMonth,
-      confirmClearAllRecords,
-      previewRecordModal,
-      editRecordIntoForm,
-      deleteRecordReal,
-      printSingleDayPreview,
-      closePreviewModal
+      renderAdminPanel, openAdminWhatsApp, saveAdminWhatsAppNumber, selectVisibleExcelImportRows, saveExcelImportPreset, resetExcelImportPreset,
+      openSuperAdminRecoveryModal, closeSuperAdminRecoveryModal, handleSuperAdminRecovery,
+      toggleSubAdminPerm, saveSubAdminPassword, updateGlobalGoalThreshold, toggleGlobalGoalVisibility,
+      applyGoalVisibilityToSelected, applyGoalVisibilityExceptSelected, toggleEmployeeGoalVisible, handleHeaderPrintClick,
+      openPasswordModal, closePasswordModal, switchPasswordTab, handleEmployeeChangePassword,
+      handleResetPasswordWithCode, handleSubmitPasswordResetRequest, openPasswordRequestsModal,
+      closePasswordRequestsModal, approvePasswordRequest, rejectPasswordRequest, copyRecoveryCodeAlert,
+      closeRecoveryCodeAlertModal, tripleSave, saveMasterDatabase, saveToCloudSupabase,
+      loadFromCloudSupabase, toggleAdminPanel, logout, exportUsersDbEncFile, importUsersDbEnc,
+      handleLogin, fillLoginUser, removeSavedUser, openAddEmployeeModal, saveEmployeeFromAdmin,
+      closeEmployeeFormDrawer, toggleAllStatusFilters, onStatusFilterChange, saveAdminPasswordFromTable,
+      toggleEmployeePermission, bulkSetPermissions, selectAllAdminEmployees, toggleAdminEmployeeSelection,
+      bulkEditSelectedEmployee, bulkSetSelectedEmployeesActive, bulkDeleteSelectedEmployees,
+      exportSelectedEmployeesToExcel, switchToEmployee, editEmployeeInAdmin, toggleEmployeeActive,
+      confirmDeleteEmployee, handleExcelEmployeesFile, rebuildExcelImportCandidates,
+      closeExcelEmployeesImportModal, toggleAllExcelImportRows, renderExcelImportPreview,
+      setExcelImportRowSelected, applyExcelEmployeesImport, openAuditLogModal, closeAuditLogModal,
+      renderAuditLogTable, exportAuditLogCSV, requestClearAuditLog, openBulkDeleteRecordsModal,
+      closeBulkDeleteRecordsModal, toggleBulkDeleteSelectAll, requestExecuteBulkDeleteRecords,
+      syncCurrentEmployeeMeta, handlePhotoUpload, onPhotoZoomChange, saveCroppedPhoto,
+      clearEmployeePhoto, updateDayNameFromDate, saveLateThresholdSetting, openComboList,
+      renderComboList, selectComboItem, deleteComboItem, calcFormRowTotal,
+      clearAttendanceDetailsForNonPresent, saveAttendanceRecord, exportToExcel, handleExcelImport,
+      onMonthFilterChange, confirmDeleteSelectedMonth, confirmClearAllRecords, previewRecordModal,
+      editRecordIntoForm, deleteRecordReal, printSingleDayPreview, closePreviewModal
     });
   </script>
 </body>
