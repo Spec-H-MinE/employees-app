@@ -636,6 +636,7 @@
         <button type="button" onclick="bulkSetSelectedEmployeesActive(false)" class="win-btn bg-slate-700 text-white">تعطيل المحددين</button>
         <button type="button" onclick="bulkSetSelectedEmployeesActive(true)" class="win-btn bg-emerald-600 text-white">تفعيل المحددين</button>
         <button type="button" onclick="bulkDeleteSelectedEmployees()" class="win-btn bg-rose-600 text-white">حذف المحددين</button>
+        <button type="button" onclick="exportSelectedEmployeesToExcel()" class="win-btn bg-emerald-700 text-white">تصدير المحددين Excel</button>
         <span id="adminSelectedEmployeesCount" class="font-bold text-slate-600 mr-auto">المحدد: 0</span>
       </div>
 
@@ -787,7 +788,7 @@
     </section>
 
     <!-- ==================== نموذج إدخال الحركة اليومية ==================== -->
-    <section class="win-window overflow-visible relative z-30 no-print">
+    <section id="attendanceEntrySection" class="win-window overflow-visible relative z-30 no-print">
       <div class="win-titlebar py-1">
         <span class="text-xs font-bold">إدخال / تعديل حركة حضور ومواصلات يومية</span>
         <div class="flex gap-1.5">
@@ -981,6 +982,8 @@
     let pendingExcelRows = [];
     let pendingExcelEmployees = [];
     let selectedAdminEmployeeIds = new Set();
+    let attendanceDetailsSnapshot = null;
+    let lastAttendanceFormStatus = 'حضور';
 
     // توليد رمز تحقق من 6 خانات (حروف إنجليزية كبيرة وأرقام واضحة)
     function generateRecoveryCode() {
@@ -1032,14 +1035,20 @@
     }
 
     function getLateThresholdSeconds() {
-      const inputVal = normalizeHHMM(document.getElementById('recLateThreshold')?.value || masterDB.lateThreshold || '09:00');
+      const inputVal = normalizeHHMM(masterDB.lateThreshold || '09:00');
       const sec = timeToSeconds(inputVal);
       return sec === null ? (9 * 3600) : sec;
     }
 
     function saveLateThresholdSetting() {
-      const val = normalizeHHMM(document.getElementById('recLateThreshold').value || '09:00');
-      document.getElementById('recLateThreshold').value = val;
+      const field = document.getElementById('recLateThreshold');
+      if (!isAdminSession) {
+        if (field) field.value = normalizeHHMM(masterDB.lateThreshold || '09:00');
+        showToast('تعديل ساعة التأخير متاح للأدمن فقط', 'error');
+        return;
+      }
+      const val = normalizeHHMM(field?.value || masterDB.lateThreshold || '09:00');
+      if (field) field.value = val;
       masterDB.lateThreshold = val;
       appendAuditLog('ACTIVITY', 'تحديث حد التأخير', 'نجاح', `تعيين ساعة التأخير إلى ${val}`);
       tripleSave(false);
@@ -1575,9 +1584,27 @@
         `كشف حركة مواصلات الموظف الشهرية لشهر ${formatMonthKeyArabic(selectedMonthKey || getCurrentMonthKey())}`;
     }
 
+    function getLocalDateISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
     function initDefaultDate() {
-      document.getElementById('recDate').value = new Date().toISOString().split('T')[0];
+      const dateField = document.getElementById('recDate');
+      if (dateField) dateField.value = getLocalDateISO();
       updateDayNameFromDate();
+    }
+    function resetAttendanceDateAndTimes() {
+      initDefaultDate();
+      setAttendanceTimeToDeviceNow();
+      const lateField = document.getElementById('recLateThreshold');
+      if (lateField) lateField.value = normalizeHHMM(masterDB.lateThreshold || '09:00');
+    }
+    function scrollToAttendanceEntry() {
+      const section = document.getElementById('attendanceEntrySection');
+      if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function showToast(message, type = 'info') {
@@ -1866,6 +1893,9 @@
       document.getElementById('headerControls').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
       document.getElementById('loginPassword').value = '';
+      initDefaultDate();
+      const lateField = document.getElementById('recLateThreshold');
+      if (lateField) lateField.value = normalizeHHMM(masterDB.lateThreshold || '09:00');
       setLoginFormDisabled(false, 'تم الخروج — شاشة الدخول متاحة مباشرة.');
       renderSavedUsersList();
     }
@@ -2388,6 +2418,10 @@
       const canDelete = canCurrentUserDelete();
       const formBtn = document.querySelector('#attendanceForm button[type="submit"]');
       if (formBtn) formBtn.disabled = !canEdit;
+      const attendanceTimeField = document.getElementById('recTime');
+      const lateThresholdField = document.getElementById('recLateThreshold');
+      if (attendanceTimeField) attendanceTimeField.readOnly = !isAdminSession;
+      if (lateThresholdField) lateThresholdField.readOnly = !isAdminSession;
       const btnDelMonth = document.getElementById('btnDeleteSelectedMonth');
       const btnClearRec = document.getElementById('btnClearRecords');
       if (btnDelMonth) btnDelMonth.disabled = !canDelete;
@@ -2421,7 +2455,10 @@
       renderAttendanceTable();
       recalculateKPIs();
       prefillFormFromLastRecord();
-      setAttendanceTimeToDeviceNow();
+      resetAttendanceDateAndTimes();
+      attendanceDetailsSnapshot = null;
+      lastAttendanceFormStatus = normalizeStatus(document.getElementById('recStatus').value);
+      applyPermissionsToUI();
     }
 
     function setAttendanceTimeToDeviceNow() {
@@ -2553,34 +2590,62 @@
       const r = parseFloat(document.getElementById('recReturnAmount').value) || 0;
       document.getElementById('recTotalAmount').value = (g + r).toFixed(2).replace(/\.00$/, '');
     }
+    function getAttendanceDetailsSnapshot() {
+      const ids = ['recFrom', 'recTo', 'recWorkPlace', 'recGoAmount', 'recReturnAmount', 'recTotalAmount', 'recNotes'];
+      const snapshot = {};
+      ids.forEach(id => { const el = document.getElementById(id); snapshot[id] = el ? el.value : ''; });
+      return snapshot;
+    }
+    function restoreAttendanceDetailsSnapshot() {
+      if (!attendanceDetailsSnapshot) return;
+      Object.entries(attendanceDetailsSnapshot).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+      });
+      calcFormRowTotal();
+    }
     function clearAttendanceDetailsForNonPresent() {
       const status = normalizeStatus(document.getElementById('recStatus').value);
-      if (status === 'حضور') { setAttendanceTimeToDeviceNow(); return; }
+      if (status === 'حضور') {
+        if (lastAttendanceFormStatus !== 'حضور') restoreAttendanceDetailsSnapshot();
+        setAttendanceTimeToDeviceNow();
+        const lateField = document.getElementById('recLateThreshold');
+        if (lateField) lateField.value = normalizeHHMM(masterDB.lateThreshold || '09:00');
+        lastAttendanceFormStatus = 'حضور';
+        return;
+      }
+      if (lastAttendanceFormStatus === 'حضور') attendanceDetailsSnapshot = getAttendanceDetailsSnapshot();
       ['recTime', 'recLateThreshold', 'recFrom', 'recTo', 'recWorkPlace',
        'recGoAmount', 'recReturnAmount', 'recTotalAmount', 'recNotes'].forEach(id => {
         const field = document.getElementById(id);
         if (field) field.value = '';
       });
+      lastAttendanceFormStatus = status;
     }
     function saveAttendanceRecord(e) {
       e.preventDefault(); if (!currentUser) return;
       if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية التعديل أو الإضافة', 'error'); return; }
       const date = document.getElementById('recDate').value; if (!date) return;
+      const status = normalizeStatus(document.getElementById('recStatus').value);
       const fromPlace = document.getElementById('recFrom').value.trim();
       const toPlace = document.getElementById('recTo').value.trim();
       const workPlace = document.getElementById('recWorkPlace').value.trim();
-      const time = normalizeHHMM(document.getElementById('recTime').value || '');
-      const lateThreshold = normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00');
-      masterDB.lateThreshold = lateThreshold;
+      const time = isAdminSession
+        ? normalizeHHMM(document.getElementById('recTime').value || '')
+        : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : '');
+      const lateThreshold = isAdminSession
+        ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00')
+        : normalizeHHMM(masterDB.lateThreshold || '09:00');
+      if (isAdminSession) masterDB.lateThreshold = lateThreshold;
       const goAmount = parseFloat(document.getElementById('recGoAmount').value) || 0;
       const returnAmount = parseFloat(document.getElementById('recReturnAmount').value) || 0;
       ensureDropdownItem('from', fromPlace); ensureDropdownItem('to', toPlace); ensureDropdownItem('workPlace', workPlace);
       const rec = {
         date,
         day: document.getElementById('recDay').value,
-        status: normalizeStatus(document.getElementById('recStatus').value),
-        time,
-        lateThreshold,
+        status,
+        time: status === 'حضور' ? time : '',
+        lateThreshold: status === 'حضور' ? lateThreshold : '',
         fromPlace,
         toPlace,
         goAmount,
@@ -2605,7 +2670,14 @@
       populateMonthFilter();
       renderAttendanceTable();
       recalculateKPIs();
-      prefillFormFromLastRecord();
+
+      // بعد الحفظ: جهّز نموذج الإدخال لسجل حضور جديد دون تغيير السجل الذي تم حفظه.
+      // استعادة لقطة بيانات الحضور السابقة تتم عبر clearAttendanceDetailsForNonPresent
+      // إذا كان المستخدم قد حفظ غياباً أو إجازة.
+      document.getElementById('recStatus').value = 'حضور';
+      initDefaultDate();
+      clearAttendanceDetailsForNonPresent();
+      scrollToAttendanceEntry();
     }
     function editRecordIntoForm(date) {
       if (!currentUser) return;
@@ -2623,6 +2695,10 @@
       document.getElementById('recWorkPlace').value = rec.workPlace || '';
       document.getElementById('recNotes').value = rec.notes || '';
       calcFormRowTotal();
+      attendanceDetailsSnapshot = normalizeStatus(rec.status) === 'حضور' ? getAttendanceDetailsSnapshot() : null;
+      lastAttendanceFormStatus = normalizeStatus(rec.status);
+      applyPermissionsToUI();
+      scrollToAttendanceEntry();
     }
     function deleteRecordReal(date) {
       if (!currentUser) return;
@@ -2743,18 +2819,8 @@
       document.getElementById('kpiGoalBadge').textContent = s.remainingTo16 === 0 ? '✓ مكتمل' : 'قيد التحقيق';
     }
 
-    async function exportToExcel() {
-      if (!currentUser) return;
-      if (typeof ExcelJS === 'undefined') {
-        showToast('مكتبة ExcelJS غير متوفرة حالياً', 'error');
-        return;
-      }
-
-      const records = getFilteredRecords(currentUser.id);
-      const fileName = `${currentUser.id}_كشف_المواصلات_${selectedMonthKey}.xlsx`;
-
-      const wb = new ExcelJS.Workbook();
-      const ws = wb.addWorksheet('كشف المواصلات', {
+    function buildEmployeeExcelWorksheet(wb, employee, records, sheetName, titleText) {
+      const ws = wb.addWorksheet(sheetName, {
         views: [{ rightToLeft: true, showGridLines: true }]
       });
 
@@ -2767,17 +2833,17 @@
 
       ws.mergeCells('A1:L1');
       const titleCell = ws.getCell('A1');
-      titleCell.value = document.getElementById('pageMainTitle').textContent;
+      titleCell.value = titleText;
       titleCell.font = { name: 'Cairo', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
       titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
       titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
       ws.getRow(1).height = 30;
 
       ws.getRow(2).values = [
-        'اسم الموظف', currentUser.name || '', '',
-        'رقم الهوية', currentUser.id, '',
-        'المسمى الوظيفي', currentUser.jobTitle || '', '',
-        'الوزارة / المقر', currentUser.ministry || '', ''
+        'اسم الموظف', employee.name || '', '',
+        'رقم الهوية', employee.id, '',
+        'المسمى الوظيفي', employee.jobTitle || '', '',
+        'الوزارة / المقر', employee.ministry || '', ''
       ];
       ws.mergeCells('B2:C2');
       ws.mergeCells('E2:F2');
@@ -2894,15 +2960,17 @@
         column.width = Math.min(Math.max(maxLen + 4, 8), 42);
       });
 
+      return ws;
+    }
+
+    async function saveExcelWorkbookAs(wb, fileName, auditDetails) {
       try {
         const buffer = await wb.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-
         if (!window.showSaveFilePicker) {
           showToast('المتصفح لا يدعم نافذة اختيار مكان الحفظ (استخدم Edge أو Chrome)', 'error');
-          return;
+          return false;
         }
-
         const handle = await window.showSaveFilePicker({
           suggestedName: fileName,
           types: [{
@@ -2913,66 +2981,251 @@
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
-        appendAuditLog('ACTIVITY', 'تصدير Excel', 'نجاح', fileName);
+        appendAuditLog('ACTIVITY', 'تصدير Excel', 'نجاح', auditDetails || fileName);
         tripleSave(false);
         showToast('تم حفظ ملف Excel في المكان المختار بنجاح', 'success');
+        return true;
       } catch (err) {
-        if (err && err.name === 'AbortError') {
-          showToast('تم إلغاء حفظ الملف', 'warning');
-        } else {
-          showToast('تعذر حفظ ملف Excel', 'error');
-        }
+        if (err && err.name === 'AbortError') showToast('تم إلغاء حفظ الملف', 'warning');
+        else showToast('تعذر حفظ ملف Excel', 'error');
+        return false;
       }
     }
 
+    function makeUniqueExcelSheetName(employee, usedNames) {
+      const parts = String(employee?.name || employee?.id || 'موظف').trim().split(/\s+/).filter(Boolean);
+      const baseName = parts.length >= 3 ? `${parts[0]} ${parts[1]} ${parts[parts.length - 1]}` : (parts.join(' ') || String(employee?.id || 'موظف'));
+      const cleaned = baseName.replace(/[\\\/?*\[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'موظف';
+      let candidate = cleaned;
+      let n = 2;
+      while (usedNames.has(candidate.toLocaleLowerCase())) {
+        const suffix = ` (${n++})`;
+        candidate = cleaned.slice(0, Math.max(1, 31 - suffix.length)) + suffix;
+      }
+      usedNames.add(candidate.toLocaleLowerCase());
+      return candidate;
+    }
+
+    async function exportToExcel() {
+      if (!currentUser) return;
+      if (typeof ExcelJS === 'undefined') { showToast('مكتبة ExcelJS غير متوفرة حالياً', 'error'); return; }
+      const records = getFilteredRecords(currentUser.id);
+      const fileName = `${currentUser.id}_كشف_المواصلات_${selectedMonthKey}.xlsx`;
+      const wb = new ExcelJS.Workbook();
+      const sheetName = makeUniqueExcelSheetName(currentUser, new Set());
+      buildEmployeeExcelWorksheet(wb, currentUser, records, sheetName, document.getElementById('pageMainTitle').textContent);
+      await saveExcelWorkbookAs(wb, fileName, `${currentUser.id} - ${fileName}`);
+    }
+
+    async function exportSelectedEmployeesToExcel() {
+      if (!isAdminSession) { showToast('تصدير سجلات الموظفين المحددين متاح للأدمن فقط', 'error'); return; }
+      if (typeof ExcelJS === 'undefined') { showToast('مكتبة ExcelJS غير متوفرة حالياً', 'error'); return; }
+      const selected = masterDB.users.filter(emp => selectedAdminEmployeeIds.has(emp.id));
+      if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل للتصدير', 'warning'); return; }
+      const wb = new ExcelJS.Workbook();
+      const usedNames = new Set();
+      selected.forEach(emp => {
+        const sheetName = makeUniqueExcelSheetName(emp, usedNames);
+        const records = getEmployeeRecords(emp.id);
+        const title = `كشف حركة مواصلات الموظف الشهرية - ${emp.name || emp.id}`;
+        buildEmployeeExcelWorksheet(wb, emp, records, sheetName, title);
+      });
+      const fileName = `كشف_مواصلات_الموظفين_المحددين_${getLocalDateISO()}.xlsx`;
+      await saveExcelWorkbookAs(wb, fileName, `تصدير ${selected.length} موظف: ${fileName}`);
+    }
+
+    function normalizeExcelHeader(value) {
+      return String(value ?? '').trim().toLowerCase().replace(/[\s\u0640:：()（）\[\]【】_-]+/g, '');
+    }
+    function excelCellDateToISO(value) {
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+      }
+      if (typeof value === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
+        const parsed = XLSX.SSF.parse_date_code(value);
+        if (parsed && parsed.y && parsed.m && parsed.d) return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
+      }
+      const raw = String(value ?? '').trim();
+      let m = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      let iso = '';
+      if (m) iso = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      else {
+        m = raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+        if (m) iso = `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+      }
+      if (!iso) return '';
+      const [year, month, day] = iso.split('-').map(Number);
+      const check = new Date(year, month - 1, day);
+      return check.getFullYear() === year && check.getMonth() === month - 1 && check.getDate() === day ? iso : '';
+    }
+    function parseExcelAmount(value, fallback = 0) {
+      if (value === null || value === undefined || String(value).trim() === '') return fallback;
+      const cleaned = String(value).replace(/[,،]/g, '').replace(/[^0-9.\-]/g, '');
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    }
     function handleExcelImport(event) {
-      const file = event.target.files[0]; if (!file || !currentUser || typeof XLSX === 'undefined') return;
+      const file = event.target.files[0];
+      if (!file || !currentUser || typeof XLSX === 'undefined') return;
       if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية الاستيراد أو التعديل', 'error'); event.target.value = ''; return; }
+      const input = event.target;
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const wb = XLSX.read(e.target.result, { type: 'array' });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-          let hIdx = rows.findIndex(r => r.some(c => String(c).includes('التاريخ')));
-          if (hIdx === -1) hIdx = 2;
-          const headerRow = rows[hIdx] || [];
-          const hasTimeCol = headerRow.some(c => String(c).includes('ساعة'));
-          const recs = [...getEmployeeRecords(currentUser.id)];
-          let count = 0;
-          for (let i = hIdx + 1; i < rows.length; i++) {
-            const r = rows[i]; if (!r || !r[1]) continue;
-            const dStr = String(r[1]).trim();
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr)) continue;
-            let time = '', fromPlace = '', toPlace = '', go = 0, ret = 0, workPlace = '', notes = '';
-            if (hasTimeCol) {
-              time = normalizeHHMM(String(r[4] || '').replace(/\s*\(تأخير صباحي\)/g, '').trim());
-              fromPlace = String(r[5] || '');
-              toPlace = String(r[6] || '');
-              go = parseFloat(r[7]) || 0;
-              ret = parseFloat(r[8]) || 0;
-              workPlace = String(r[10] || '');
-              notes = String(r[11] || '');
-            } else {
-              fromPlace = String(r[4] || '');
-              toPlace = String(r[5] || '');
-              go = parseFloat(r[6]) || 0;
-              ret = parseFloat(r[7]) || 0;
-              workPlace = String(r[9] || '');
-              notes = String(r[10] || '');
+          const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+          if (!wb.SheetNames || !wb.SheetNames.length) throw new Error('empty-workbook');
+
+          // اختر ورقة الموظف الحالي، ولا تستخدم الورقة الأولى كخيار افتراضي.
+          const normalizeEmployeeKey = (value) => String(value ?? '')
+            .normalize('NFKC')
+            .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+            .replace(/[\\/\\?*\\[\\]:()（）_-]+/g, '')
+            .replace(/\s+/g, '')
+            .trim()
+            .toLocaleLowerCase();
+
+          const currentEmployeeName = String(currentUser.name || '').trim();
+          const expectedSheetName = makeUniqueExcelSheetName(currentUser, new Set());
+          const expectedNameKey = normalizeEmployeeKey(expectedSheetName);
+          const currentNameKey = normalizeEmployeeKey(currentEmployeeName);
+          const currentIdKey = String(currentUser.id || '').replace(/\D/g, '');
+
+          // التصدير الجماعي يضع رقم الهوية في الصف الثاني؛ نعتمده أولاً
+          // حتى نميّز بين موظفين يحملان الاسم نفسه.
+          const sheetsWithId = [];
+          const sheetsWithName = [];
+          wb.SheetNames.forEach((sheetName) => {
+            const sheetRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {
+              header: 1, defval: '', raw: true
+            });
+            let sheetEmployeeId = '';
+            for (let r = 0; r < Math.min(sheetRows.length, 5); r++) {
+              const row = sheetRows[r] || [];
+              for (let c = 0; c < row.length; c++) {
+                if (normalizeExcelHeader(row[c]) === normalizeExcelHeader('رقم الهوية')) {
+                  sheetEmployeeId = String(row[c + 1] ?? '').replace(/\D/g, '');
+                  break;
+                }
+              }
+              if (sheetEmployeeId) break;
             }
-            const rec = { date: dStr, day: String(r[2] || ''), status: normalizeStatus(String(r[3] || 'حضور')), time, fromPlace, toPlace, goAmount: go, returnAmount: ret, totalAmount: go + ret, workPlace, notes };
-            const idx = recs.findIndex(x => x.date === dStr);
-            if (idx >= 0) recs[idx] = rec; else recs.push(rec);
-            count++;
+            if (currentIdKey && sheetEmployeeId && sheetEmployeeId === currentIdKey) {
+              sheetsWithId.push(sheetName);
+            }
+
+            const sheetNameKey = normalizeEmployeeKey(sheetName);
+            if (sheetNameKey === expectedNameKey || (currentNameKey && sheetNameKey === currentNameKey)) {
+              sheetsWithName.push(sheetName);
+            }
+          });
+
+          let matchedSheetName = '';
+          if (sheetsWithId.length === 1) {
+            matchedSheetName = sheetsWithId[0];
+          } else if (sheetsWithId.length > 1) {
+            throw new Error('ambiguous-employee-sheet');
+          } else if (sheetsWithName.length === 1) {
+            matchedSheetName = sheetsWithName[0];
+          } else if (sheetsWithName.length > 1) {
+            throw new Error('ambiguous-employee-sheet');
+          } else {
+            throw new Error('employee-sheet-not-found');
           }
-          if (count) {
-            appendAuditLog('ACTIVITY', 'استيراد سجلات Excel', 'نجاح', `${currentUser.id}: ${count} سجل`);
-            saveEmployeeRecords(currentUser.id, recs);
-            populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); showToast(`تم استيراد ${count} سجل`, 'success');
+
+          const sheet = wb.Sheets[matchedSheetName];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
+          const aliases = {
+            date: ['التاريخ', 'date'], day: ['اليوم', 'day'], status: ['الحالة', 'النوع', 'status'],
+            time: ['ساعةالحضور', 'وقتالحضور', 'ساعةالدوام', 'time'], fromPlace: ['من', 'مكانالذهاب', 'from'],
+            toPlace: ['الى', 'إلى', 'مكانالعودة', 'to'], goAmount: ['الذهاب', 'مبلغالذهاب', 'goamount'],
+            returnAmount: ['الإياب', 'الاياب', 'مبلغالإياب', 'مبلغالاياب', 'returnamount'],
+            totalAmount: ['الإجمالي', 'الاجمالي', 'المجموع', 'total'],
+            workPlace: ['مكانالدوام', 'مقرالدوام', 'workplace'], notes: ['ملاحظات', 'ملاحظة', 'notes']
+          };
+          const aliasMap = new Map();
+          Object.entries(aliases).forEach(([key, list]) => list.forEach(alias => aliasMap.set(normalizeExcelHeader(alias), key)));
+          let headerIndex = -1;
+          let columnMap = {};
+          for (let i = 0; i < Math.min(rows.length, 30); i++) {
+            const candidate = {};
+            (rows[i] || []).forEach((cell, col) => {
+              const key = aliasMap.get(normalizeExcelHeader(cell));
+              if (key && candidate[key] === undefined) candidate[key] = col;
+            });
+            if (candidate.date !== undefined && Object.keys(candidate).length >= 3) {
+              headerIndex = i;
+              columnMap = candidate;
+              break;
+            }
           }
-        } catch { showToast('تعذر الاستيراد', 'error'); }
+          if (headerIndex < 0) throw new Error('unmatched-template');
+
+          const recs = [...getEmployeeRecords(currentUser.id)];
+          const knownStatuses = new Set(['حضور', 'غياب', 'إجازة عادية', 'إجازة رسمية', 'إجازة طارئة']);
+          let imported = 0;
+          let skipped = 0;
+          for (let i = headerIndex + 1; i < rows.length; i++) {
+            const row = rows[i] || [];
+            if (!row.some(cell => String(cell ?? '').trim() !== '')) continue;
+            const date = excelCellDateToISO(row[columnMap.date]);
+            if (!date) {
+              if (/^\d+$/.test(String(row[0] ?? '').trim())) skipped++;
+              continue;
+            }
+            const existingIndex = recs.findIndex(record => record.date === date);
+            const existing = existingIndex >= 0 ? recs[existingIndex] : {};
+            const readText = (key, oldValue = '') => {
+              if (columnMap[key] === undefined) return oldValue;
+              const value = row[columnMap[key]];
+              return value === null || value === undefined || String(value).trim() === '' ? oldValue : String(value).trim();
+            };
+            const statusRaw = readText('status', existing.status || 'حضور');
+            const status = normalizeStatus(statusRaw);
+            if (!knownStatuses.has(status)) { skipped++; continue; }
+            const timeRaw = readText('time', existing.time || '');
+            const time = normalizeHHMM(String(timeRaw).replace(/\s*\(تأخير صباحي\)/g, '').trim());
+            const fromPlace = readText('fromPlace', existing.fromPlace || '');
+            const toPlace = readText('toPlace', existing.toPlace || '');
+            const workPlace = readText('workPlace', existing.workPlace || '');
+            const notes = readText('notes', existing.notes || '');
+            const goAmount = columnMap.goAmount === undefined ? (Number(existing.goAmount) || 0) : parseExcelAmount(row[columnMap.goAmount], Number(existing.goAmount) || 0);
+            const returnAmount = columnMap.returnAmount === undefined ? (Number(existing.returnAmount) || 0) : parseExcelAmount(row[columnMap.returnAmount], Number(existing.returnAmount) || 0);
+            const day = readText('day', existing.day || (() => {
+              const d = new Date(`${date}T12:00:00`);
+              return isNaN(d.getTime()) ? '' : ARABIC_DAYS[d.getDay()];
+            })());
+            const rec = {
+              ...existing,
+              date,
+              day,
+              status,
+              time: status === 'حضور' ? time : '',
+              lateThreshold: status === 'حضور' ? (existing.lateThreshold || masterDB.lateThreshold || '09:00') : '',
+              fromPlace: status === 'حضور' ? fromPlace : '',
+              toPlace: status === 'حضور' ? toPlace : '',
+              goAmount: status === 'حضور' ? goAmount : 0,
+              returnAmount: status === 'حضور' ? returnAmount : 0,
+              totalAmount: status === 'حضور' ? goAmount + returnAmount : 0,
+              workPlace: status === 'حضور' ? workPlace : '',
+              notes: status === 'حضور' ? notes : ''
+            };
+            if (existingIndex >= 0) recs[existingIndex] = rec;
+            else recs.push(rec);
+            imported++;
+          }
+          if (!imported) throw new Error('no-valid-records');
+          appendAuditLog('ACTIVITY', 'استيراد سجلات Excel', 'نجاح', `${currentUser.id}: ${imported} سجل`);
+          saveEmployeeRecords(currentUser.id, recs);
+          populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
+          showToast(skipped ? `تم استيراد ${imported} سجل وتجاوز ${skipped} صف غير صالح` : `تم استيراد ${imported} سجل`, skipped ? 'warning' : 'success');
+        } catch {
+          showToast('ملف اكسل غير مطابق', 'error');
+        } finally {
+          input.value = '';
+        }
       };
-      reader.readAsArrayBuffer(file); event.target.value = '';
+      reader.onerror = () => { showToast('ملف اكسل غير مطابق', 'error'); input.value = ''; };
+      reader.readAsArrayBuffer(file);
     }
 
 
@@ -3066,6 +3319,7 @@
       bulkEditSelectedEmployee,
       bulkSetSelectedEmployeesActive,
       bulkDeleteSelectedEmployees,
+      exportSelectedEmployeesToExcel,
       switchToEmployee,
       editEmployeeInAdmin,
       toggleEmployeeActive,
