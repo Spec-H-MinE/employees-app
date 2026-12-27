@@ -648,6 +648,7 @@
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canViewLogs" onchange="toggleSubAdminPerm('canViewLogs', this.checked)" /><span>سجل الحركة والدخول</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManageEmployeePerms" onchange="toggleSubAdminPerm('canManageEmployeePerms', this.checked)" /><span>منح صلاحيات الموظفين</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManagePasswordRequests" onchange="toggleSubAdminPerm('canManagePasswordRequests', this.checked)" /><span>إدارة طلبات كلمة المرور</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditAttendanceTime" onchange="toggleSubAdminPerm('canEditAttendanceTime', this.checked)" /><span>تعديل ساعة الحضور</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditLateThreshold" onchange="toggleSubAdminPerm('canEditLateThreshold', this.checked)" /><span>ساعة التأخير</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditAttendanceRecord" onchange="toggleSubAdminPerm('canEditAttendanceRecord', this.checked)" /><span>تعديل بيانات سجل الحضور كاملة</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditOldRecords" onchange="toggleSubAdminPerm('canEditOldRecords', this.checked)" /><span>تعديل السجلات القديمة</span></label>
@@ -1033,6 +1034,7 @@
       canImportExcel: true,
       canExportExcel: true,
       canViewLogs: true,
+      canEditAttendanceTime: false,
       canEditLateThreshold: false,
       canEditAttendanceRecord: false,
       canEditOldRecords: false,
@@ -1113,12 +1115,11 @@
       if (!currentUser) return false;
       const own = !isAdminSession ? String(userId) === String(currentUser.id) : (sessionRole === 'employee_admin' && String(userId) === String(sessionUserId));
       if (!own && !(isSubAdmin() && getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canEditAttendanceRecord'))) return false;
-      const allowed = isSubAdmin() ? getSubAdminPerm('canEditAttendanceRecord') : hasUserPermission(currentUser, 'canEditAttendanceRecord');
-      if (!allowed) return false;
       if (isExisting && date < getLocalDateISO()) {
         return isSubAdmin() ? getSubAdminPerm('canEditOldRecords') : hasUserPermission(currentUser, 'canEditOldRecords');
       }
-      return true;
+      if (own) return canCurrentUserEdit();
+      return isSubAdmin() && getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canEditAttendanceRecord');
     }
     function canEditOtherEmployeeProfile() {
       return isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditOtherProfiles'));
@@ -2950,6 +2951,7 @@
       const reportDate = document.getElementById('recDate')?.value || getLocalDateISO();
       const hasRecord = Boolean(currentUser && getEmployeeRecords(currentUser.id).some(r => r.date === reportDate));
       const canEditRecord = Boolean(currentUser && (hasRecord ? canEditAttendanceRecordFor(currentUser.id, reportDate, true) : canCurrentUserEdit()));
+      const canAttendanceTime = isSuperAdmin() || (isSubAdmin() ? getSubAdminPerm('canEditAttendanceTime') : hasUserPermission(currentUser, 'canEditAttendanceTime'));
       const canLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
       ['recTime','recFrom','recTo','recGoAmount','recReturnAmount','recWorkPlace','recNotes','recStatus'].forEach(id => {
         const field = document.getElementById(id);
@@ -2957,6 +2959,8 @@
         if (field.tagName === 'SELECT') field.disabled = !canEditRecord;
         else field.readOnly = !canEditRecord;
       });
+      const attendanceTimeField = document.getElementById('recTime');
+      if (attendanceTimeField) attendanceTimeField.readOnly = !canAttendanceTime;
       const lateThresholdField = document.getElementById('recLateThreshold');
       if (lateThresholdField) lateThresholdField.readOnly = !canLate;
       applyGoalVisibilityToCurrentUser();
@@ -3154,7 +3158,7 @@
       const fromPlace = document.getElementById('recFrom').value.trim();
       const toPlace = document.getElementById('recTo').value.trim();
       const workPlace = document.getElementById('recWorkPlace').value.trim();
-      const canEditTime = !existingRecord || canEditAttendanceRecordFor(currentUser.id, date, true);
+      const canEditTime = isSuperAdmin() || (isSubAdmin() ? getSubAdminPerm('canEditAttendanceTime') : hasUserPermission(currentUser, 'canEditAttendanceTime'));
       const canEditLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
       const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : '');
       const lateThreshold = canEditLate ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00') : normalizeHHMM(masterDB.lateThreshold || '09:00');
