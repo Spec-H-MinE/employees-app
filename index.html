@@ -512,7 +512,7 @@
           <span id="activeUserLabel" class="font-bold text-white">-</span>
         </div>
         
-        <button type="button" id="btnHeaderSaveCloud" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white">حفظ إلى السحابة</button>
+        <button type="button" id="btnHeaderSaveCloud" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white">حفظ سحابة</button>
         <button type="button" id="btnHeaderLoadCloud" onclick="loadFromCloudSupabase(true)" class="win-btn bg-indigo-600 hover:bg-indigo-700 text-white">جلب من السحابة</button>
         <button type="button" onclick="toggleAdminPanel()" id="btnToggleAdmin" class="hidden win-btn bg-indigo-600 hover:bg-indigo-700 text-white">لوحة الأدمن</button>
         <button type="button" onclick="handleHeaderPrintClick()" class="win-btn bg-cyan-700 hover:bg-cyan-800 text-white">طباعة</button>
@@ -647,8 +647,13 @@
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canViewLogs" onchange="toggleSubAdminPerm('canViewLogs', this.checked)" /><span>سجل الحركة والدخول</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManageEmployeePerms" onchange="toggleSubAdminPerm('canManageEmployeePerms', this.checked)" /><span>منح صلاحيات الموظفين</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManagePasswordRequests" onchange="toggleSubAdminPerm('canManagePasswordRequests', this.checked)" /><span>إدارة طلبات كلمة المرور</span></label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditAttendanceTime" onchange="toggleSubAdminPerm('canEditAttendanceTime', this.checked)" /><span>ساعة الحضور</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditLateThreshold" onchange="toggleSubAdminPerm('canEditLateThreshold', this.checked)" /><span>ساعة التأخير</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditAttendanceRecord" onchange="toggleSubAdminPerm('canEditAttendanceRecord', this.checked)" /><span>تعديل بيانات سجل الحضور كاملة</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditOldRecords" onchange="toggleSubAdminPerm('canEditOldRecords', this.checked)" /><span>تعديل السجلات القديمة</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canViewOtherRecords" onchange="toggleSubAdminPerm('canViewOtherRecords', this.checked)" /><span>مشاهدة سجلات الآخرين والتقرير الشامل</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canPrintOtherReports" onchange="toggleSubAdminPerm('canPrintOtherReports', this.checked)" /><span>طباعة تقارير الآخرين</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canExportSelectedExcel" onchange="toggleSubAdminPerm('canExportSelectedExcel', this.checked)" /><span>تصدير المحددين Excel</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditOtherProfiles" onchange="toggleSubAdminPerm('canEditOtherProfiles', this.checked)" /><span>تعديل البيانات الوظيفية للآخرين</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canView" onchange="toggleSubAdminPerm('canView', this.checked)" /><span>العرض والوصول</span></label>
         </div>
 
@@ -753,16 +758,15 @@
       <div class="win-titlebar py-1">
         <span class="text-xs font-bold">بيانات الموظف</span>
       </div>
-      <div class="p-3 flex flex-col gap-3">
-        <div class="w-full flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div class="flex-1 min-w-0 w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+      <div class="p-3 flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-0.5">اسم الموظف</label>
             <input type="text" id="empNameInput" class="win-input w-full font-bold" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-0.5">رقم الهوية (9 أرقام)</label>
-            <input type="text" id="empIdInput" inputmode="numeric" maxlength="9" class="win-input w-full font-bold" />
+            <input type="text" id="empIdInput" readonly class="win-input w-full bg-slate-100 font-bold text-slate-700" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-0.5">الرقم الوظيفي (اختياري)</label>
@@ -775,6 +779,7 @@
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-0.5">اسم الوزارة / مكان العمل</label>
             <input type="text" id="empMinistryInput" class="win-input w-full font-bold" />
+            <button type="button" id="btnSaveEmployeeProfile" onclick="saveCurrentEmployeeProfile()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] py-0.5 mt-1">حفظ البيانات الوظيفية</button>
           </div>
         </div>
 
@@ -800,10 +805,6 @@
               <button type="button" onclick="clearEmployeePhoto()" class="win-btn bg-rose-100 border-rose-300 text-rose-800 text-[10px] py-0.5">حذف</button>
             </div>
           </div>
-        </div>
-        </div>
-        <div class="w-full flex justify-end no-print">
-          <button type="button" onclick="saveCurrentEmployeeProfile()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white">حفظ البيانات الوظيفية</button>
         </div>
       </div>
     </section>
@@ -864,6 +865,7 @@
           </div>
         </div>
       </div>
+      <div id="dailyAttendanceReportPreview" class="hidden px-3 pb-2 no-print"></div>
       <form id="attendanceForm" onsubmit="saveAttendanceRecord(event)" class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
         <div>
           <label class="block text-[11px] font-bold text-slate-700 mb-0.5">التاريخ</label>
@@ -1031,8 +1033,13 @@
       canImportExcel: true,
       canExportExcel: true,
       canViewLogs: true,
-      canEditAttendanceTime: false,
       canEditLateThreshold: false,
+      canEditAttendanceRecord: false,
+      canEditOldRecords: false,
+      canViewOtherRecords: false,
+      canPrintOtherReports: false,
+      canExportSelectedExcel: false,
+      canEditOtherProfiles: false,
       canManageEmployeePerms: false,
       canManagePasswordRequests: false,
       canView: true
@@ -1061,6 +1068,7 @@
     let loginUnlocked = false;
     let currentUser = null;
     let sessionRole = 'employee'; // 'super_admin' | 'sub_admin' | 'employee'
+    let sessionUserId = null;
     let isAdminSession = false;
     let selectedMonthKey = getCurrentMonthKey();
     let pendingExcelWorkbook = null;
@@ -1079,7 +1087,8 @@
     function getSubAdminPerm(key) {
       if (isSuperAdmin()) return true;
       if (sessionRole === 'employee_admin' && currentUser) {
-        const perms = currentUser.permissions || {};
+        const permissionOwner = masterDB.users.find(u => String(u.id) === String(sessionUserId)) || currentUser;
+        const perms = permissionOwner.permissions || {};
         if (key === 'canView') return perms.canView === true;
         return Boolean(perms[key]);
       }
@@ -1093,6 +1102,35 @@
     }
     function canManagePasswordRequests() {
       return isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canManagePasswordRequests'));
+    }
+    function hasUserPermission(user, key) {
+      if (!user) return false;
+      if (user.permissions && Object.prototype.hasOwnProperty.call(user.permissions, key)) return user.permissions[key] === true;
+      return false;
+    }
+    function canEditAttendanceRecordFor(userId, date, isExisting) {
+      if (isSuperAdmin()) return true;
+      if (!currentUser) return false;
+      const own = !isAdminSession ? String(userId) === String(currentUser.id) : (sessionRole === 'employee_admin' && String(userId) === String(sessionUserId));
+      if (!own && !(isSubAdmin() && getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canEditAttendanceRecord'))) return false;
+      const allowed = isSubAdmin() ? getSubAdminPerm('canEditAttendanceRecord') : hasUserPermission(currentUser, 'canEditAttendanceRecord');
+      if (!allowed) return false;
+      if (isExisting && date < getLocalDateISO()) {
+        return isSubAdmin() ? getSubAdminPerm('canEditOldRecords') : hasUserPermission(currentUser, 'canEditOldRecords');
+      }
+      return true;
+    }
+    function canEditOtherEmployeeProfile() {
+      return isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditOtherProfiles'));
+    }
+    function canExportSelectedEmployees() {
+      return isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canExportSelectedExcel'));
+    }
+    function canUseDailyAttendanceReportControls() {
+      if (!currentUser) return false;
+      if (isSuperAdmin()) return true;
+      if (sessionRole === 'sub_admin') return getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canExportExcel');
+      return true;
     }
 
     function generateRecoveryCode() {
@@ -1230,49 +1268,43 @@
 
     function canCurrentUserEdit() {
       if (isSuperAdmin()) return true;
-      if (!currentUser) return false;
-      // Employee-specific permissions take precedence over legacy flags.
-      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canEdit')) {
-        return currentUser.permissions.canEdit === true;
-      }
-      if (sessionRole === 'employee_admin' || isSubAdmin()) return getSubAdminPerm('canEdit');
-      return currentUser.canEdit !== false;
+      if (sessionRole === 'employee_admin') return getSubAdminPerm('canEdit');
+      if (isSubAdmin()) return getSubAdminPerm('canEdit');
+      return currentUser ? currentUser.canEdit !== false : false;
     }
 
     function canCurrentUserDelete() {
       if (isSuperAdmin()) return true;
-      if (!currentUser) return false;
-      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canDelete')) {
-        return currentUser.permissions.canDelete === true;
-      }
-      if (sessionRole === 'employee_admin' || isSubAdmin()) return getSubAdminPerm('canDelete');
-      return currentUser.canDelete !== false;
+      if (sessionRole === 'employee_admin') return getSubAdminPerm('canDelete');
+      if (isSubAdmin()) return getSubAdminPerm('canDelete');
+      return currentUser ? currentUser.canDelete !== false : false;
     }
 
-    function canCurrentUserEditAttendanceTime() {
-      if (isSuperAdmin()) return true;
-      if (!currentUser) return false;
-      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canEditAttendanceTime')) {
-        return currentUser.permissions.canEditAttendanceTime === true;
-      }
-      return isSubAdmin() && getSubAdminPerm('canEditAttendanceTime');
+    function resetDailyReportAfterPrint() {
+      const preview = document.getElementById('dailyAttendanceReportPreview');
+      if (!preview || preview.classList.contains('hidden')) return;
+      const today = getLocalDateISO();
+      const dateField = document.getElementById('dailyAttendanceReportDate');
+      const filterField = document.getElementById('dailyAttendanceReportFilter');
+      if (dateField) dateField.value = today;
+      if (filterField) filterField.value = 'all';
+      let employees = [];
+      if (!isAdminSession) employees = currentUser ? [currentUser] : [];
+      else if (isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canViewOtherRecords'))) employees = masterDB.users.slice();
+      else if (sessionRole === 'employee_admin' && String(currentUser?.id) === String(sessionUserId)) employees = [currentUser];
+      const rows = employees.map(emp => {
+        const recs = getEmployeeRecords(emp.id).filter(rec => rec.date === today);
+        const rec = recs.length ? recs[recs.length - 1] : null;
+        const status = rec ? normalizeStatus(rec.status) : 'لم يسجل';
+        return { id: emp.id || '', name: emp.name || '', jobTitle: emp.jobTitle || '', ministry: emp.ministry || '', status, time: rec ? normalizeHHMM(rec.time || '') : '', notes: rec ? (rec.notes || '') : '', present: status === 'حضور' };
+      });
+      renderDailyAttendanceReportPreview(rows, today, 'all');
     }
-
-    function canCurrentUserEditLateThreshold() {
-      if (isSuperAdmin()) return true;
-      if (!currentUser) return false;
-      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canEditLateThreshold')) {
-        return currentUser.permissions.canEditLateThreshold === true;
-      }
-      return isSubAdmin() && getSubAdminPerm('canEditLateThreshold');
-    }
-
     function handleHeaderPrintClick() {
-      if (isSubAdmin() && !getSubAdminPerm('canPrint')) {
-        showToast('لا تملك صلاحية الطباعة حسب لوحة المدير العام', 'error');
-        return;
-      }
+      const printingOther = isSubAdmin() && (sessionRole === 'sub_admin' || String(currentUser?.id) !== String(sessionUserId));
+      if (printingOther && !getSubAdminPerm('canPrintOtherReports')) { showToast('طباعة تقارير الآخرين تحتاج صلاحية مستقلة', 'error'); return; }
       window.print();
+      resetDailyReportAfterPrint();
     }
 
     function setLoginFormDisabled(disabled, statusMsg = '') {
@@ -1730,36 +1762,38 @@
         updatePendingPwReqBadge();
         if (isAdminSession) renderAdminPanel();
         if (currentUser) {
-          const updated = masterDB.users.find(u => u.id === currentUser.id);
-          if (updated) {
-            currentUser = updated;
-            if (sessionRole === 'employee_admin' && updated.permissions?.canView !== true) {
-              isAdminSession = false;
-              sessionRole = 'employee';
-              document.getElementById('adminPanelSection')?.classList.add('hidden');
-              document.getElementById('btnToggleAdmin')?.classList.add('hidden');
-              document.getElementById('dbToolsSection')?.classList.add('hidden');
-              document.getElementById('btnHeaderSaveCloud')?.classList.remove('hidden');
-              document.getElementById('btnHeaderLoadCloud')?.classList.remove('hidden');
-              document.getElementById('dailyAttendanceReportControls')?.classList.add('hidden');
-              showToast('تم سحب صلاحية لوحة الإدارة لهذا الحساب.', 'warning');
-            }
-            await loadEmployeeIntoUI(currentUser);
-            const reportControls = document.getElementById('dailyAttendanceReportControls');
-            if (reportControls) reportControls.classList.toggle('hidden', !isAdminSession || (isSubAdmin() && !getSubAdminPerm('canExportExcel')));
-          } else if (sessionRole === 'employee' || sessionRole === 'employee_admin') {
-            currentUser = null;
+          const selectedId = currentUser.id;
+          const updated = masterDB.users.find(u => u.id === selectedId);
+          const sessionOwner = sessionRole === 'employee_admin'
+            ? masterDB.users.find(u => String(u.id) === String(sessionUserId))
+            : null;
+          if (sessionRole === 'employee_admin' && (!sessionOwner || sessionOwner.permissions?.canView !== true)) {
             isAdminSession = false;
             sessionRole = 'employee';
-            document.getElementById('appSection')?.classList.add('hidden');
-            document.getElementById('headerControls')?.classList.add('hidden');
+            sessionUserId = null;
+            currentUser = sessionOwner || null;
+            document.getElementById('adminPanelSection')?.classList.add('hidden');
+            document.getElementById('btnToggleAdmin')?.classList.add('hidden');
             document.getElementById('dbToolsSection')?.classList.add('hidden');
             document.getElementById('btnHeaderSaveCloud')?.classList.remove('hidden');
             document.getElementById('btnHeaderLoadCloud')?.classList.remove('hidden');
-            document.getElementById('dailyAttendanceReportControls')?.classList.add('hidden');
+            showToast('تم سحب صلاحية لوحة الإدارة لهذا الحساب.', 'warning');
+          } else if (sessionRole === 'employee_admin') {
+            currentUser = updated || sessionOwner;
+          } else if (updated) currentUser = updated;
+
+          if (currentUser) {
+            await loadEmployeeIntoUI(currentUser);
+            const reportControls = document.getElementById('dailyAttendanceReportControls');
+            if (reportControls) reportControls.classList.toggle('hidden', !canUseDailyAttendanceReportControls());
+          } else {
+            isAdminSession = false; sessionRole = 'employee'; sessionUserId = null;
+            document.getElementById('appSection')?.classList.add('hidden');
+            document.getElementById('headerControls')?.classList.add('hidden');
+            document.getElementById('btnHeaderSaveCloud')?.classList.add('hidden');
+            document.getElementById('btnHeaderLoadCloud')?.classList.add('hidden');
             document.getElementById('loginSection')?.classList.remove('hidden');
-            setLoginFormDisabled(false, 'تم إيقاف الجلسة لأن الحساب لم يعد موجوداً في السحابة.');
-            showToast('الحساب لم يعد موجوداً في قاعدة البيانات السحابية.', 'error');
+            setLoginFormDisabled(false, 'الحساب غير موجود في قاعدة البيانات السحابية؛ يرجى تسجيل الدخول مجدداً.');
           }
         }
         setCloudBadge('السحابة: متزامن', 'bg-emerald-950/60 border-emerald-500/70 text-emerald-300');
@@ -1896,12 +1930,11 @@
     }
 
     function printSingleDayPreview() {
-      if (isSubAdmin() && !getSubAdminPerm('canPrint')) {
-        showToast('لا تملك صلاحية الطباعة حسب لوحة المدير العام', 'error');
-        return;
-      }
+      const printingOther = isSubAdmin() && (sessionRole === 'sub_admin' || String(currentUser?.id) !== String(sessionUserId));
+      if (printingOther && !getSubAdminPerm('canPrintOtherReports')) { showToast('طباعة تقارير الآخرين تحتاج صلاحية مستقلة', 'error'); return; }
       document.body.classList.add('print-single-day');
       window.print();
+      resetDailyReportAfterPrint();
       setTimeout(() => document.body.classList.remove('print-single-day'), 300);
     }
 
@@ -2080,6 +2113,7 @@
         }
         isAdminSession = true;
         sessionRole = 'super_admin';
+        sessionUserId = null;
         if (remember) upsertSavedUserEntry('ادمين', 'المدير العام');
         if (!masterDB.users.length) {
           currentUser = { id: '000000000', name: 'موظف افتراضي', jobTitle: '', ministry: '', password: '', active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: generateRecoveryCode() };
@@ -2103,6 +2137,7 @@
         }
         isAdminSession = true;
         sessionRole = 'sub_admin';
+        sessionUserId = null;
         if (remember) upsertSavedUserEntry('ادارة', 'أدمن الإدارة');
         if (!masterDB.users.length) {
           currentUser = { id: '000000000', name: 'موظف افتراضي', jobTitle: '', ministry: '', password: '', active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: generateRecoveryCode() };
@@ -2126,6 +2161,7 @@
       const hasAdminPanelAccess = emp.permissions?.canView === true;
       isAdminSession = hasAdminPanelAccess;
       sessionRole = hasAdminPanelAccess ? 'employee_admin' : 'employee';
+      sessionUserId = hasAdminPanelAccess ? emp.id : null;
       appendAuditLog('LOGIN', hasAdminPanelAccess ? 'دخول مستخدم بصلاحيات إدارية' : 'دخول موظف', 'ناجح', `${emp.id} - ${emp.name || ''}`);
       tripleSave(false);
       enterApp();
@@ -2146,13 +2182,14 @@
       if (headerCloudSave) headerCloudSave.classList.remove('hidden');
       document.getElementById('btnHeaderLoadCloud')?.classList.remove('hidden');
       const reportControls = document.getElementById('dailyAttendanceReportControls');
-      if (reportControls) reportControls.classList.toggle('hidden', !isAdminSession || (isSubAdmin() && !getSubAdminPerm('canExportExcel')));
+      if (reportControls) reportControls.classList.toggle('hidden', !canUseDailyAttendanceReportControls());
+      const reportDate = document.getElementById('dailyAttendanceReportDate'); if (reportDate) reportDate.value = getLocalDateISO();
       loadEmployeeIntoUI(currentUser);
     }
     async function logout() {
       appendAuditLog('LOGIN', 'تسجيل خروج', 'ناجح', getActorLabel());
       await tripleSave(false);
-      currentUser = null; isAdminSession = false; sessionRole = 'employee';
+      currentUser = null; isAdminSession = false; sessionRole = 'employee'; sessionUserId = null;
       selectedAdminEmployeeIds = new Set();
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('headerControls').classList.add('hidden');
@@ -2161,6 +2198,7 @@
       if (dbTools) dbTools.classList.add('hidden');
       const headerCloudSave = document.getElementById('btnHeaderSaveCloud');
       if (headerCloudSave) headerCloudSave.classList.add('hidden');
+      document.getElementById('btnHeaderLoadCloud')?.classList.add('hidden');
       const reportControls = document.getElementById('dailyAttendanceReportControls');
       if (reportControls) reportControls.classList.add('hidden');
       document.getElementById('loginPassword').value = '';
@@ -2475,8 +2513,9 @@
     }
     function saveEmployeeFromAdmin(e) {
       e.preventDefault();
-      if (isSubAdmin() && !getSubAdminPerm('canEdit')) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
       const origId = document.getElementById('adminEditOriginalId').value.trim();
+      if (origId && !canEditOtherEmployeeProfile()) { showToast('لا تملك صلاحية تعديل البيانات الوظيفية للآخرين', 'error'); return; }
+      if (!origId && !isSuperAdmin() && !(isSubAdmin() && getSubAdminPerm('canEdit'))) { showToast('لا تملك صلاحية إضافة موظف', 'error'); return; }
       const id = document.getElementById('adminEmpId').value.trim();
       const jobNumber = document.getElementById('adminEmpJobNumber').value.trim();
       const name = document.getElementById('adminEmpName').value.trim();
@@ -2527,6 +2566,9 @@
     }
     function switchToEmployee(id) {
       const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
+      if (String(id) !== String(currentUser?.id) && !isSuperAdmin() && !(isSubAdmin() && getSubAdminPerm('canViewOtherRecords'))) {
+        showToast('لا تملك صلاحية مشاهدة سجلات وبيانات الموظفين الآخرين', 'error'); return;
+      }
       currentUser = emp; loadEmployeeIntoUI(emp); renderAdminPanel();
     }
 
@@ -2738,7 +2780,7 @@
     }
 
     function openAuditLogModal() {
-      if (isSubAdmin() && !getSubAdminPerm('canViewLogs')) { showToast('لا تملك صلاحية عرض سجل الحركات والدخول', 'error'); return; }
+      if (!isSuperAdmin() && !(isSubAdmin() && getSubAdminPerm('canViewLogs'))) { showToast('لا تملك صلاحية عرض سجل الحركات والدخول', 'error'); return; }
       renderAuditLogTable();
       const m = document.getElementById('auditLogModal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -2771,7 +2813,7 @@
       a.download = 'audit_logs.csv'; a.click(); URL.revokeObjectURL(a.href);
     }
     function requestClearAuditLog() {
-      if (isSubAdmin() && !getSubAdminPerm('canDelete')) { showToast('لا تملك صلاحية مسح السجل', 'error'); return; }
+      if (!isSuperAdmin()) { showToast('مسح سجل الحركات والدخول متاح للمدير العام فقط', 'error'); return; }
       openConfirmModal('مسح سجل الحركات والدخول', 'هل تريد تفريغ سجل الحركات والدخول بالكامل؟', () => {
         masterDB.auditLogs = [];
         appendAuditLog('ACTIVITY', 'مسح سجل الحركات', 'نجاح', 'تم التفريغ');
@@ -2840,8 +2882,10 @@
     function applyPermissionsToUI() {
       const attendanceTimeField = document.getElementById('recTime');
       const lateThresholdField = document.getElementById('recLateThreshold');
-      const canTime = canCurrentUserEditAttendanceTime();
-      const canLate = canCurrentUserEditLateThreshold();
+      const reportDate = document.getElementById('recDate')?.value || getLocalDateISO();
+      const hasRecord = Boolean(currentUser && getEmployeeRecords(currentUser.id).some(r => r.date === reportDate));
+      const canTime = Boolean(currentUser && (!hasRecord || canEditAttendanceRecordFor(currentUser.id, reportDate, true)));
+      const canLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
       if (attendanceTimeField) attendanceTimeField.readOnly = !canTime;
       if (lateThresholdField) lateThresholdField.readOnly = !canLate;
       applyGoalVisibilityToCurrentUser();
@@ -2856,6 +2900,8 @@
       document.getElementById('empJobNumberInput').value = emp.jobNumber || '';
       document.getElementById('empJobTitleInput').value = emp.jobTitle || '';
       document.getElementById('empMinistryInput').value = emp.ministry || '';
+      const ownProfileSave = document.getElementById('btnSaveEmployeeProfile');
+      if (ownProfileSave) ownProfileSave.classList.toggle('hidden', isAdminSession && !isSuperAdmin() && (sessionRole !== 'employee_admin' || String(emp.id) !== String(sessionUserId)));
 
       const img = document.getElementById('empPhotoPreview');
       const ph = document.getElementById('photoPlaceholder');
@@ -2886,45 +2932,34 @@
 
     async function saveCurrentEmployeeProfile() {
       if (!currentUser) return;
-      const oldId = String(currentUser.id);
-      const newId = document.getElementById('empIdInput').value.trim();
-      const name = document.getElementById('empNameInput').value.trim();
-      if (!/^\\d{9}$/.test(newId)) { showToast('رقم الهوية يجب أن يتكون من 9 أرقام', 'warning'); return; }
-      if (newId !== oldId && masterDB.users.some(u => u.id === newId)) {
-        showToast('رقم الهوية مستخدم لحساب آخر', 'warning'); return;
+      if (isAdminSession && !isSuperAdmin() && (sessionRole !== 'employee_admin' || String(currentUser.id) !== String(sessionUserId))) {
+        showToast('حفظ بياناتك الوظيفية متاح من حسابك الشخصي فقط؛ تعديل الآخرين يحتاج صلاحية الإدارة.', 'error'); return;
       }
-      const updated = { ...currentUser, id: newId, name,
+      const old = masterDB.users.find(u => String(u.id) === String(currentUser.id));
+      if (!old) { showToast('تعذر العثور على بيانات الموظف', 'error'); return; }
+      const updated = { ...old,
+        name: document.getElementById('empNameInput').value.trim(),
         jobNumber: document.getElementById('empJobNumberInput').value.trim(),
         jobTitle: document.getElementById('empJobTitleInput').value.trim(),
         ministry: document.getElementById('empMinistryInput').value.trim()
       };
-      const idx = masterDB.users.findIndex(u => u.id === oldId);
-      if (idx < 0) { showToast('تعذر العثور على حساب الموظف في البيانات', 'error'); return; }
-      if (newId !== oldId) {
-        masterDB.records[newId] = masterDB.records[oldId] || [];
-        delete masterDB.records[oldId];
-        if (Object.prototype.hasOwnProperty.call(masterDB.photos, oldId)) {
-          masterDB.photos[newId] = masterDB.photos[oldId]; delete masterDB.photos[oldId];
-        }
-        masterDB.savedUsers = masterDB.savedUsers.map(u => u.id === oldId ? { ...u, id: newId, name } : u);
-        if (!masterDB.savedUsers.some(u => u.id === newId)) upsertSavedUserEntry(newId, name);
-      } else upsertSavedUserEntry(newId, name);
-      masterDB.users[idx] = updated;
-      currentUser = updated;
-      appendAuditLog('ACTIVITY', 'تعديل الموظف لبياناته الوظيفية', 'قيد الحفظ', `${oldId} -> ${newId}`);
+      const idx = masterDB.users.findIndex(u => String(u.id) === String(currentUser.id));
+      masterDB.users[idx] = updated; currentUser = updated;
+      upsertSavedUserEntry(updated.id, updated.name);
+      appendAuditLog('ACTIVITY', 'تعديل الموظف لبياناته الوظيفية', 'تم الحفظ', updated.id);
       const ok = await tripleSave(false);
-      if (!ok) {
-        showToast('فشل حفظ البيانات في السحابة؛ لا تعتبر التعديلات محفوظة.', 'error');
-        return;
+      if (ok === false) {
+        masterDB.users[idx] = old; currentUser = old; upsertSavedUserEntry(old.id, old.name);
+        document.getElementById('empNameInput').value = old.name || '';
+        document.getElementById('empJobNumberInput').value = old.jobNumber || '';
+        document.getElementById('empJobTitleInput').value = old.jobTitle || '';
+        document.getElementById('empMinistryInput').value = old.ministry || '';
+        showToast('تعذر تأكيد الحفظ السحابي؛ أُعيدت البيانات إلى قيمتها السابقة.', 'error'); return;
       }
-      appendAuditLog('ACTIVITY', 'حفظ البيانات الوظيفية', 'نجاح', newId);
-      document.getElementById('activeUserLabel').textContent = updated.name || updated.id;
-      showToast('تم حفظ البيانات الوظيفية في السحابة', 'success');
+      const label = document.getElementById('activeUserLabel'); if (label) label.textContent = updated.name || updated.id;
+      showToast('تم حفظ البيانات الوظيفية', 'success');
     }
-    function syncCurrentEmployeeMeta() {
-      // Compatibility shim: profile changes are saved only by the explicit save button.
-      return;
-    }
+    function syncCurrentEmployeeMeta() { return; }
 
     function handlePhotoUpload(event) {
       const file = event.target.files[0]; if (!file || !currentUser) return;
@@ -3039,14 +3074,16 @@
     }
     function saveAttendanceRecord(e) {
       e.preventDefault(); if (!currentUser) return;
-      if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية التعديل أو الإضافة', 'error'); return; }
       const date = document.getElementById('recDate').value; if (!date) return;
+      const existingRecord = getEmployeeRecords(currentUser.id).some(r => r.date === date);
+      if (existingRecord && !canEditAttendanceRecordFor(currentUser.id, date, true)) { showToast('لا تملك صلاحية تعديل هذا السجل؛ وقد تحتاج السجلات القديمة إلى تفويض خاص.', 'error'); return; }
+      if (!existingRecord && !canCurrentUserEdit()) { showToast('لا تملك صلاحية حفظ سجل جديد', 'error'); return; }
       const status = normalizeStatus(document.getElementById('recStatus').value);
       const fromPlace = document.getElementById('recFrom').value.trim();
       const toPlace = document.getElementById('recTo').value.trim();
       const workPlace = document.getElementById('recWorkPlace').value.trim();
-      const canEditTime = canCurrentUserEditAttendanceTime();
-      const canEditLate = canCurrentUserEditLateThreshold();
+      const canEditTime = !existingRecord || canEditAttendanceRecordFor(currentUser.id, date, true);
+      const canEditLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
       const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : '');
       const lateThreshold = canEditLate ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00') : normalizeHHMM(masterDB.lateThreshold || '09:00');
       if (canEditLate) masterDB.lateThreshold = lateThreshold;
@@ -3066,8 +3103,8 @@
     }
     function editRecordIntoForm(date) {
       if (!currentUser) return;
-      if (!canCurrentUserEdit()) { showToast('لا تملك صلاحية التعديل', 'error'); return; }
       const rec = getEmployeeRecords(currentUser.id).find(r => r.date === date); if (!rec) return;
+      if (!canEditAttendanceRecordFor(currentUser.id, date, true)) { showToast('لا تملك صلاحية تعديل هذا السجل؛ وقد تحتاج السجلات القديمة إلى تفويض خاص.', 'error'); return; }
       document.getElementById('recDate').value = rec.date; document.getElementById('recDay').value = rec.day;
       document.getElementById('recStatus').value = normalizeStatus(rec.status);
       document.getElementById('recTime').value = normalizeHHMM(rec.time || '');
@@ -3269,7 +3306,6 @@
     }
 
     async function exportToExcel() {
-      if (isSubAdmin() && !getSubAdminPerm('canExportExcel')) { showToast('لا تملك صلاحية تصدير Excel', 'error'); return; }
       if (!currentUser || typeof ExcelJS === 'undefined') return;
       const records = getFilteredRecords(currentUser.id);
       const fileName = `${currentUser.id}_كشف_المواصلات_${selectedMonthKey}.xlsx`;
@@ -3280,7 +3316,7 @@
 
     async function exportSelectedEmployeesToExcel() {
       if (!isAdminSession) { showToast('متاح للأدمن فقط', 'error'); return; }
-      if (isSubAdmin() && !getSubAdminPerm('canExportExcel')) { showToast('لا تملك صلاحية تصدير Excel', 'error'); return; }
+      if (!canExportSelectedEmployees()) { showToast('لا تملك صلاحية تصدير المحددين إلى Excel', 'error'); return; }
       if (typeof ExcelJS === 'undefined') return;
       const selected = masterDB.users.filter(emp => selectedAdminEmployeeIds.has(emp.id));
       if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل للتصدير', 'warning'); return; }
@@ -3289,21 +3325,32 @@
       await saveExcelWorkbookAs(wb, `كشف_مواصلات_الموظفين_المحددين_${getLocalDateISO()}.xlsx`, `تصدير ${selected.length} موظف`);
     }
 
+    function renderDailyAttendanceReportPreview(rows, date, filter) {
+      const host = document.getElementById('dailyAttendanceReportPreview');
+      if (!host) return;
+      const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      host.innerHTML = `<div class="win-window overflow-hidden mt-2"><div class="win-titlebar py-1"><span class="text-xs font-bold">معاينة تقرير الحضور — ${esc(date)} (${filter === 'present' ? 'الحاضرون فقط' : 'جميع الموظفين'})</span><span class="text-[10px] font-bold">عدد السجلات: ${rows.length}</span></div><div class="overflow-x-auto"><table class="w-full text-[11px] text-center"><thead class="bg-slate-100"><tr><th class="p-1">م</th><th class="p-1">رقم الهوية</th><th class="p-1">اسم الموظف</th><th class="p-1">المسمى الوظيفي</th><th class="p-1">مكان العمل</th><th class="p-1">الحالة</th><th class="p-1">ساعة الحضور</th><th class="p-1">الملاحظات</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="border-t border-slate-200"><td class="p-1">${i+1}</td><td class="p-1">${esc(r.id)}</td><td class="p-1 font-bold">${esc(r.name)}</td><td class="p-1">${esc(r.jobTitle)}</td><td class="p-1">${esc(r.ministry)}</td><td class="p-1">${esc(r.status)}</td><td class="p-1">${esc(r.time)}</td><td class="p-1">${esc(r.notes)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      host.classList.remove('hidden');
+    }
+
     async function exportDailyAttendanceReport() {
-      if (!isAdminSession) { showToast('تقرير الحضور اليومي متاح للحسابات الإدارية فقط', 'error'); return; }
       if (!cloudReady || !cloudConnected) { showToast('لا يمكن إصدار تقرير دقيق دون اتصال بقاعدة البيانات السحابية.', 'error'); return; }
-      if (isSubAdmin() && !getSubAdminPerm('canExportExcel')) { showToast('لا تملك صلاحية تصدير Excel', 'error'); return; }
       if (typeof ExcelJS === 'undefined') { showToast('مكتبة Excel غير متاحة حالياً', 'error'); return; }
 
       const date = document.getElementById('dailyAttendanceReportDate')?.value || getLocalDateISO();
       const filter = document.getElementById('dailyAttendanceReportFilter')?.value || 'all';
       const selectedIds = [...selectedAdminEmployeeIds].filter(id => id !== '__sub_admin__');
-      if (selectedAdminEmployeeIds.size && !selectedIds.length) {
-        showToast('حدد موظفاً واحداً على الأقل للتقرير، أو ألغِ التحديد لإصدار تقرير جميع الموظفين.', 'warning');
-        return;
-      }
-      let employees = masterDB.users.slice();
-      if (selectedIds.length) employees = employees.filter(emp => selectedIds.includes(emp.id));
+      if (selectedAdminEmployeeIds.size && !selectedIds.length) { showToast('ألغِ تحديد أدمن الإدارة أو اختر موظفاً واحداً على الأقل للتقرير.', 'warning'); return; }
+      const canGlobal = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canExportExcel'));
+      let employees = [];
+      if (!isAdminSession) employees = currentUser ? [currentUser] : [];
+      else if (selectedIds.length) {
+        if (!canGlobal) { showToast('لا تملك صلاحية مشاهدة وتصدير سجلات الموظفين الآخرين', 'error'); return; }
+        employees = masterDB.users.filter(emp => selectedIds.includes(emp.id));
+      } else if (canGlobal) employees = masterDB.users.slice();
+      else if (sessionRole === 'employee_admin' && String(currentUser?.id) === String(sessionUserId)) employees = [currentUser];
+      else { showToast('التقرير اليومي الشامل يحتاج صلاحية مشاهدة وتصدير سجلات الآخرين.', 'error'); return; }
+      if (!employees.length) { showToast('لا توجد حسابات متاحة للتقرير', 'warning'); return; }
 
       const rows = employees.map(emp => {
         const daily = getEmployeeRecords(emp.id).filter(rec => rec.date === date);
@@ -3320,6 +3367,7 @@
           present: status === 'حضور'
         };
       }).filter(row => filter !== 'present' || row.present);
+      renderDailyAttendanceReportPreview(rows, date, filter);
 
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('الحضور اليومي', { views: [{ rightToLeft: true, showGridLines: true, state: 'frozen', ySplit: 4 }] });
@@ -3385,7 +3433,20 @@
         { width: 25 }, { width: 16 }, { width: 16 }, { width: 34 }
       ];
       const suffix = filter === 'present' ? 'الحاضرين' : 'جميع_الموظفين';
-      await saveExcelWorkbookAs(wb, `كشف_الحضور_اليومي_${date}_${suffix}.xlsx`, `تقرير حضور يومي ${date} - ${rows.length} موظف`);
+      const saved = await saveExcelWorkbookAs(wb, `كشف_الحضور_اليومي_${date}_${suffix}.xlsx`, `تقرير حضور يومي ${date} - ${rows.length} موظف`);
+      // Always return the report controls to the live/current day after the export flow.
+      const reportDate = document.getElementById('dailyAttendanceReportDate');
+      const reportFilter = document.getElementById('dailyAttendanceReportFilter');
+      if (reportDate) reportDate.value = getLocalDateISO();
+      if (reportFilter) reportFilter.value = 'all';
+      const today = getLocalDateISO();
+      const todayRows = employees.map(emp => {
+        const recs = getEmployeeRecords(emp.id).filter(rec => rec.date === today);
+        const rec = recs.length ? recs[recs.length - 1] : null;
+        const status = rec ? normalizeStatus(rec.status) : 'لم يسجل';
+        return { id: emp.id || '', name: emp.name || '', jobTitle: emp.jobTitle || '', ministry: emp.ministry || '', status, time: rec ? normalizeHHMM(rec.time || '') : '', notes: rec ? (rec.notes || '') : '', present: status === 'حضور' };
+      });
+      renderDailyAttendanceReportPreview(todayRows, today, 'all');
     }
 
     function normalizeExcelHeader(value) { return String(value ?? '').trim().toLowerCase().replace(/[\s\u0640:：()（）\[\]【】_-]+/g, ''); }
@@ -3499,7 +3560,7 @@
       setExcelImportRowSelected, applyExcelEmployeesImport, openAuditLogModal, closeAuditLogModal,
       renderAuditLogTable, exportAuditLogCSV, requestClearAuditLog, openBulkDeleteRecordsModal,
       closeBulkDeleteRecordsModal, toggleBulkDeleteSelectAll, requestExecuteBulkDeleteRecords,
-      syncCurrentEmployeeMeta, handlePhotoUpload, onPhotoZoomChange, saveCroppedPhoto,
+      syncCurrentEmployeeMeta, saveCurrentEmployeeProfile, handlePhotoUpload, onPhotoZoomChange, saveCroppedPhoto,
       clearEmployeePhoto, updateDayNameFromDate, saveLateThresholdSetting, openComboList,
       renderComboList, selectComboItem, deleteComboItem, calcFormRowTotal,
       clearAttendanceDetailsForNonPresent, saveAttendanceRecord, exportToExcel, exportDailyAttendanceReport, handleExcelImport,
