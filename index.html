@@ -174,7 +174,7 @@
         <div id="splashProgressBar" class="h-full w-[1%] bg-emerald-500 transition-all duration-150"></div>
       </div>
       <div class="mt-2 flex items-center justify-between text-[11px] font-bold">
-        <span id="splashPathLabel" class="text-slate-400">المسار: ./users_db.enc</span>
+        <span id="splashPathLabel" class="text-slate-400">المصدر: Supabase</span>
         <span id="splashPercentText" class="text-emerald-400">1%</span>
       </div>
     </div>
@@ -499,9 +499,9 @@
         <div>
           <h1 id="pageMainTitle" class="text-sm font-extrabold">كشف حركة مواصلات الموظف الشهرية</h1>
           <div class="text-[11px] text-slate-300 flex items-center gap-2 mt-0.5">
-            <span>قاعدة البيانات: <b class="text-emerald-300">users_db.enc</b></span>
-            <span id="dbConnectionBadge" class="px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-500/70 text-amber-300 text-[10px] font-bold">تخزين محلي احتياطي</span>
-            <span id="cloudStatusBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-sky-300 text-[10px] font-bold">السحابة: جاهز</span>
+            <span>قاعدة البيانات: <b class="text-emerald-300">Supabase</b></span>
+            <span id="dbConnectionBadge" class="px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-500/70 text-amber-300 text-[10px] font-bold">بانتظار الاتصال بالسحابة</span>
+            <span id="cloudStatusBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-sky-300 text-[10px] font-bold">السحابة: جاري الاتصال</span>
           </div>
         </div>
       </div>
@@ -511,8 +511,8 @@
           <span class="text-slate-400">المستخدم:</span>
           <span id="activeUserLabel" class="font-bold text-white">-</span>
         </div>
-        <button type="button" onclick="tripleSave(true)" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white">حفظ (UserDB)</button>
-        <button type="button" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white">حفظ سحابة</button>
+        
+        <button type="button" id="btnHeaderSaveCloud" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white">حفظ سحابة</button>
         <button type="button" onclick="toggleAdminPanel()" id="btnToggleAdmin" class="hidden win-btn bg-indigo-600 hover:bg-indigo-700 text-white">لوحة الأدمن</button>
         <button type="button" onclick="handleHeaderPrintClick()" class="win-btn bg-cyan-700 hover:bg-cyan-800 text-white">طباعة</button>
         <button type="button" onclick="openAdminWhatsApp()" title="التواصل مع الأدمن على واتساب" class="win-btn bg-green-600 hover:bg-green-700 text-white inline-flex items-center gap-1">
@@ -539,7 +539,7 @@
               </button>
             </div>
             <h2 class="text-2xl font-extrabold text-slate-900 mb-1.5">أهلاً بك في نظام المواصلات</h2>
-            <p id="loginGateStatus" class="text-xs text-emerald-700 font-bold mb-5">جاري فحص البيانات — شاشة الدخول متاحة مباشرة.</p>
+            <p id="loginGateStatus" class="text-xs text-emerald-700 font-bold mb-5">جاري الاتصال بقاعدة البيانات السحابية؛ تسجيل الدخول يتطلب اتصالاً ناجحاً.</p>
 
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
               <div>
@@ -563,16 +563,6 @@
             </form>
           </div>
 
-          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-slate-500">قاعدة البيانات الشاملة (users_db.enc):</span>
-            <div class="flex gap-2">
-              <button type="button" onclick="exportUsersDbEncFile()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold transition">تصدير users_db.enc</button>
-              <label class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer transition">
-                استيراد users_db.enc
-                <input type="file" accept=".enc,.txt,.json" onchange="importUsersDbEnc(event)" class="hidden" />
-              </label>
-            </div>
-          </div>
         </div>
 
         <div class="p-8 bg-slate-50/70 flex flex-col justify-between gap-6">
@@ -582,8 +572,8 @@
           </div>
 
           <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/80 text-xs text-emerald-900 leading-relaxed">
-            <div class="font-extrabold text-emerald-950 mb-1">قاعدة بيانات موحّدة (users_db.enc + سحابة):</div>
-            يتم حفظ جميع الحسابات وكلمات المرور، <b>رموز التحقق</b>، <b>الصور</b>، <b>سجلات الحضور</b>، <b>الصلاحيات</b>، و<b>سجل الحركات</b> محلياً في <b>users_db.enc</b> ويمكن مزامنتها مع <b>Supabase</b>.
+            <div class="font-extrabold text-emerald-950 mb-1">النسخة الاحتياطية اليدوية (users_db.enc):</div>
+            ملف احتياطي للتصدير والاستيراد اليدوي فقط، ولا يُستخدم لتسجيل الدخول أو تشغيل البرنامج. قد يحتوي على بيانات حساسة؛ احتفظ به في مكان آمن ولا تشاركه.
           </div>
         </div>
       </div>
@@ -594,14 +584,14 @@
   <main id="appSection" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 py-3 space-y-3">
 
     <!-- شريط حالة قاعدة البيانات وأدوات الملفات -->
-    <section class="win-window p-2.5 flex flex-wrap items-center justify-between gap-2 no-print bg-slate-50">
+    <section id="dbToolsSection" class="win-window p-2.5 flex flex-wrap items-center justify-between gap-2 no-print bg-slate-50">
       <div class="flex items-center gap-2 text-xs">
-        <span class="font-extrabold text-slate-800">users_db.enc:</span>
+        <span class="font-extrabold text-slate-800">النسخة الاحتياطية:</span>
         <span id="dbStatusText" class="text-[11px] font-semibold text-slate-600">جاري الفحص...</span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" onclick="tripleSave(true)" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px]">حفظ (UserDB)</button>
-        <button type="button" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white text-[11px]">حفظ إلى السحابة</button>
+        
+        <button type="button" id="btnPanelSaveCloud" onclick="saveToCloudSupabase(true)" class="win-btn bg-sky-600 hover:bg-sky-700 text-white text-[11px]">حفظ إلى السحابة</button>
         <button type="button" onclick="loadFromCloudSupabase(true)" class="win-btn bg-indigo-600 hover:bg-indigo-700 text-white text-[11px]">جلب من السحابة</button>
         <button type="button" onclick="exportUsersDbEncFile()" class="win-btn bg-slate-700 hover:bg-slate-800 text-white text-[11px]">تحميل users_db.enc</button>
         <label class="win-btn border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] cursor-pointer">
@@ -633,7 +623,7 @@
       <!-- قسم إدارة المدير العام وأدمن الإدارة وصلاحيات الـ Checkboxes -->
       <div id="superAdminRoleControls" class="p-3 bg-indigo-50/70 border-b-2 border-indigo-300 space-y-2.5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-extrabold text-indigo-950">صلاحيات أدمن الإدارة (تحكم حصري للمدير العام):</span>
+          <span class="font-extrabold text-indigo-950">صلاحيات أدمن الإدارة والمستخدمين (تحكم حصري للمدير العام):</span>
           <div class="flex flex-wrap items-center gap-2">
             <label class="font-bold text-slate-700">الشرط الحسابي للهدف:</label>
             <input type="number" id="goalThresholdInput" min="1" max="31" value="16" onchange="updateGlobalGoalThreshold(this.value)" class="win-input w-16 font-extrabold text-center" />
@@ -643,6 +633,7 @@
             <button type="button" onclick="applyGoalVisibilityToSelected(false)" class="win-btn bg-slate-600 hover:bg-slate-700 text-white text-[11px] py-0.5">إخفاء الهدف للمحددين</button>
           </div>
         </div>
+        <p class="text-[10px] font-semibold text-indigo-900">حدد أدمن الإدارة أو موظفاً أو أكثر من الجدول أدناه، ثم فعّل أو عطّل الصلاحيات من الخيارات نفسها. عند عدم تحديد أي حساب، تُطبّق الخيارات على أدمن الإدارة.</p>
 
         <div id="subAdminPermsCheckboxes" class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2.5 rounded border border-indigo-200 font-bold text-[11px] text-slate-800">
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEdit" onchange="toggleSubAdminPerm('canEdit', this.checked)" /><span>تعديل السجلات</span></label>
@@ -851,12 +842,20 @@
     <section id="attendanceEntrySection" class="win-window overflow-visible relative z-30 no-print">
       <div class="win-titlebar py-1">
         <span class="text-xs font-bold">إدخال / تعديل حركة حضور ومواصلات يومية</span>
-        <div class="flex gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="exportToExcel()" class="win-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] py-0.5">تصدير Excel</button>
           <label class="win-btn bg-blue-600 hover:bg-blue-700 text-white text-[11px] py-0.5 cursor-pointer">
             استيراد Excel
             <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)" class="hidden" />
           </label>
+          <div id="dailyAttendanceReportControls" class="flex flex-wrap items-center gap-1.5">
+            <input type="date" id="dailyAttendanceReportDate" class="win-input w-36 py-0.5 text-[11px]" aria-label="تاريخ تقرير الحضور اليومي" />
+            <select id="dailyAttendanceReportFilter" class="win-input w-32 py-0.5 text-[11px]" aria-label="تصفية تقرير الحضور">
+              <option value="all">جميع الموظفين</option>
+              <option value="present">الحاضرون فقط</option>
+            </select>
+            <button type="button" onclick="exportDailyAttendanceReport()" class="win-btn bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] py-0.5">تقرير الحضور اليومي</button>
+          </div>
         </div>
       </div>
       <form id="attendanceForm" onsubmit="saveAttendanceRecord(event)" class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
@@ -1012,10 +1011,6 @@
     const SUPABASE_KEY = 'sb_publishable_1H7PQc5qx1JGEkB2StY_Lw_iYmo3EDk';
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const STORAGE_KEYS = { MASTER_DB: 'transport_app_master_db_v4' };
-    const IDB_NAME = 'TransportAppDB_v4';
-    const IDB_PHOTO_STORE = 'photos';
-    const DEFAULT_ADMIN_PASS = 'Adminpass@admin';
     const SUPER_ADMIN_RECOVERY_CODE = 'HaSSaN_N_AK1980';
     const AUDIT_MAX_ENTRIES = 1000;
     const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -1038,9 +1033,9 @@
     };
 
     let masterDB = {
-      adminPassword: DEFAULT_ADMIN_PASS,
-      managementPassword: DEFAULT_ADMIN_PASS,
-      subAdminPassword: DEFAULT_ADMIN_PASS,
+      adminPassword: '',
+      managementPassword: '',
+      subAdminPassword: '',
       subAdminPermissions: { ...DEFAULT_SUB_ADMIN_PERMS },
       goalThreshold: 16,
       globalGoalVisible: true,
@@ -1055,8 +1050,9 @@
       excelImportPreset: null
     };
 
-    let serverApiAvailable = false;
-    let loginUnlocked = true;
+    let cloudReady = false;
+    let cloudConnected = false;
+    let loginUnlocked = false;
     let currentUser = null;
     let sessionRole = 'employee'; // 'super_admin' | 'sub_admin' | 'employee'
     let isAdminSession = false;
@@ -1072,10 +1068,15 @@
       return isAdminSession && sessionRole === 'super_admin';
     }
     function isSubAdmin() {
-      return isAdminSession && sessionRole === 'sub_admin';
+      return isAdminSession && (sessionRole === 'sub_admin' || sessionRole === 'employee_admin');
     }
     function getSubAdminPerm(key) {
       if (isSuperAdmin()) return true;
+      if (sessionRole === 'employee_admin' && currentUser) {
+        const perms = currentUser.permissions || {};
+        if (key === 'canView') return perms.canView === true;
+        return Boolean(perms[key]);
+      }
       const perms = masterDB.subAdminPermissions || {};
       if (key === 'canView') return perms.canView !== false;
       if (!perms.canManageEmployeePerms) return false;
@@ -1201,6 +1202,7 @@
 
     function getActorLabel() {
       if (isSuperAdmin()) return `المدير العام (${currentUser?.id || 'admin'})`;
+      if (sessionRole === 'employee_admin') return `مستخدم بصلاحيات إدارية (${currentUser?.id || ''})`;
       if (isSubAdmin()) return `أدمن الإدارة (${currentUser?.id || 'sub_admin'})`;
       return currentUser ? `${currentUser.id} - ${currentUser.name || ''}`.trim() : 'زائر';
     }
@@ -1222,12 +1224,14 @@
 
     function canCurrentUserEdit() {
       if (isSuperAdmin()) return true;
+      if (sessionRole === 'employee_admin') return getSubAdminPerm('canEdit');
       if (isSubAdmin()) return getSubAdminPerm('canEdit');
       return currentUser ? currentUser.canEdit !== false : false;
     }
 
     function canCurrentUserDelete() {
       if (isSuperAdmin()) return true;
+      if (sessionRole === 'employee_admin') return getSubAdminPerm('canDelete');
       if (isSubAdmin()) return getSubAdminPerm('canDelete');
       return currentUser ? currentUser.canDelete !== false : false;
     }
@@ -1549,16 +1553,29 @@
     window.addEventListener('DOMContentLoaded', () => {
       updateHeaderMonthTitle();
       initDefaultDate();
+      const dailyReportDate = document.getElementById('dailyAttendanceReportDate');
+      if (dailyReportDate) dailyReportDate.value = getLocalDateISO();
       initPhotoDragListeners();
       initDraggableWindows();
       setLoginFormDisabled(false, 'شاشة الدخول متاحة مباشرة.');
       document.addEventListener('click', (e) => {
         if (!e.target.closest('.combo-dropdown')) closeAllComboLists();
       });
-      window.addEventListener('beforeunload', () => {
-        saveMasterDBToLocalStorage();
-      });
       runStartupBootSequence();
+      window.addEventListener('offline', () => {
+        cloudConnected = false;
+        updateDbConnectionBadge();
+        if (!currentUser) setLoginFormDisabled(true, 'لا يوجد اتصال بالإنترنت؛ تعذّر الاتصال بقاعدة البيانات السحابية. أعد الاتصال ثم حدّث الصفحة.');
+        else {
+          showToast('انقطع الاتصال بالسحابة؛ لن يتم حفظ أي تعديل حتى عودة الاتصال.', 'warning');
+          const gate = document.getElementById('loginGateStatus');
+          if (gate) { gate.textContent = 'لا يوجد اتصال بالإنترنت؛ البرنامج لا يحفظ محلياً. أعد الاتصال بالسحابة قبل متابعة التعديلات.'; gate.className = 'text-xs text-rose-700 font-bold mb-5'; }
+        }
+      });
+      window.addEventListener('online', () => {
+        if (!currentUser) runStartupBootSequence();
+        else showToast('عاد اتصال الإنترنت؛ يرجى جلب البيانات من السحابة قبل متابعة العمل.', 'info');
+      });
     });
 
     function setSplashProgress(percent, statusMsg, pathLabel) {
@@ -1572,53 +1589,29 @@
       if (pl && pathLabel) pl.textContent = pathLabel;
     }
 
-    async function loadLocalOrApiDB() {
-      let loadedFromServer = false;
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 900);
-        const res = await fetch('/api/db', { method: 'GET', cache: 'no-store', signal: controller.signal });
-        clearTimeout(timer);
-        if (res.ok) {
-          serverApiAvailable = true;
-          const text = await res.text();
-          if (text && text.trim()) {
-            const parsed = parseEncOrJson(text);
-            if (parsed) { mergeIntoMasterDB(parsed); loadedFromServer = true; }
-          }
-        } else if (res.status === 404) { serverApiAvailable = true; }
-      } catch { serverApiAvailable = false; }
-
-      if (!loadedFromServer) loadMasterDBFromLocalStorage();
-      else saveMasterDBToLocalStorage();
-      if (!masterDB.adminPassword) masterDB.adminPassword = DEFAULT_ADMIN_PASS;
-      if (!masterDB.subAdminPassword) masterDB.subAdminPassword = masterDB.adminPassword;
-      if (masterDB.lateThreshold && document.getElementById('recLateThreshold')) {
-        document.getElementById('recLateThreshold').value = normalizeHHMM(masterDB.lateThreshold);
-      }
-      updateDbConnectionBadge();
-    }
-
     async function runStartupBootSequence() {
       const sleep = (ms) => new Promise(r => setTimeout(r, ms));
       setSplashProgress(10, 'جاري تهيئة النظام...');
+      setLoginFormDisabled(true, 'جاري الاتصال بقاعدة البيانات السحابية...');
       await sleep(80);
-
-      // Load a local/server copy first as a safe offline fallback, then prefer the cloud copy.
-      await loadLocalOrApiDB();
       setSplashProgress(55, 'جاري الاتصال بالسحابة وجلب قاعدة البيانات الموحدة...');
-
-      // Never upload local data during startup. Cloud is read-only here; if unavailable,
-      // the already-loaded local backup remains untouched and the app continues offline.
       const cloudLoaded = await loadFromCloudSupabase(false, 15000);
-      setSplashProgress(85, cloudLoaded ? 'تم تحميل بيانات السحابة...' : 'تعذر الوصول للسحابة؛ سيتم استخدام النسخة المحلية الاحتياطية...');
-      await sleep(80);
-
-      renderSavedUsersList();
-      updatePendingPwReqBadge();
-      setSplashProgress(100, cloudLoaded ? 'تم تحميل البيانات السحابية بنجاح' : 'جاهز بالبيانات المحلية');
+      if (cloudLoaded) {
+        cloudReady = true;
+        cloudConnected = true;
+        renderSavedUsersList();
+        updatePendingPwReqBadge();
+        setLoginFormDisabled(false, 'تم الاتصال بقاعدة البيانات السحابية؛ يمكنك تسجيل الدخول.');
+        setSplashProgress(100, 'تم تحميل البيانات السحابية بنجاح');
+      } else {
+        cloudReady = false;
+        cloudConnected = false;
+        setLoginFormDisabled(true, 'لا يوجد اتصال بقاعدة البيانات السحابية؛ لا يمكن تسجيل الدخول دون اتصال. تحقق من الإنترنت ثم أعد تحميل الصفحة.');
+        setSplashProgress(100, 'تعذر الاتصال بالسحابة؛ تسجيل الدخول متوقف لحماية البيانات');
+      }
       await sleep(180);
-      document.getElementById('splashLoader').classList.add('fade-out');
+      const splash = document.getElementById('splashLoader');
+      if (splash) splash.classList.add('fade-out');
     }
 
     function setCloudBadge(text, cls = 'bg-slate-800 border-slate-600 text-sky-300') {
@@ -1629,19 +1622,33 @@
     }
 
     async function saveToCloudSupabase(showFeedback = false) {
+      if (showFeedback && !isSuperAdmin()) {
+        showToast('الحفظ اليدوي إلى السحابة متاح للمدير العام فقط', 'error');
+        return false;
+      }
+      if (!cloudReady || !cloudConnected) {
+        if (showFeedback) showToast('الحفظ متوقف: يجب الاتصال بالسحابة وجلب البيانات أولاً.', 'error');
+        return false;
+      }
       try {
         setCloudBadge('السحابة: جاري الحفظ...', 'bg-amber-950/60 border-amber-500/70 text-amber-300');
         const payload = { id: 'main_db', data: masterDB, updated_at: new Date().toISOString() };
         const { error } = await supabase.from('app_state').upsert(payload, { onConflict: 'id' });
         if (error) {
+          cloudConnected = false;
+          updateDbConnectionBadge();
           setCloudBadge('السحابة: خطأ', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
           if (showFeedback) showToast('فشل الحفظ السحابي: ' + error.message, 'error');
           return false;
         }
+        cloudConnected = true;
         setCloudBadge('السحابة: متزامن', 'bg-emerald-950/60 border-emerald-500/70 text-emerald-300');
+        updateDbConnectionBadge();
         if (showFeedback) showToast('تم الحفظ إلى السحابة (Supabase) بنجاح', 'success');
         return true;
       } catch {
+        cloudConnected = false;
+        updateDbConnectionBadge();
         setCloudBadge('السحابة: غير متصل', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
         if (showFeedback) showToast('تعذر الاتصال بالسحابة', 'error');
         return false;
@@ -1649,6 +1656,10 @@
     }
 
     async function loadFromCloudSupabase(showFeedback = false, timeoutMs = 15000) {
+      if (showFeedback && !isSuperAdmin()) {
+        showToast('جلب البيانات يدوياً متاح للمدير العام فقط', 'error');
+        return false;
+      }
       let cloudTimer = null;
       try {
         setCloudBadge('السحابة: جاري الجلب...', 'bg-amber-950/60 border-amber-500/70 text-amber-300');
@@ -1658,29 +1669,81 @@
         clearTimeout(cloudTimer);
         cloudTimer = null;
         if (error) {
+          cloudConnected = false;
+          updateDbConnectionBadge();
           setCloudBadge('السحابة: خطأ', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
           if (showFeedback) showToast('فشل الجلب من السحابة: ' + error.message, 'error');
           return false;
         }
         if (!data || !data.data) {
+          cloudReady = false;
+          cloudConnected = false;
+          updateDbConnectionBadge();
           setCloudBadge('السحابة: فارغة', 'bg-slate-800 border-slate-600 text-slate-300');
           if (showFeedback) showToast('لا توجد نسخة محفوظة في السحابة بعد', 'warning');
           return false;
         }
+        masterDB = {
+          adminPassword: '',
+          managementPassword: '',
+          subAdminPassword: '',
+          subAdminPermissions: { ...DEFAULT_SUB_ADMIN_PERMS },
+          goalThreshold: 16,
+          globalGoalVisible: true,
+          lateThreshold: '09:00',
+          users: [],
+          records: {},
+          photos: {},
+          dropdowns: { from: [], to: [], workPlace: [] },
+          savedUsers: [],
+          auditLogs: [],
+          passwordRequests: [],
+          excelImportPreset: null
+        };
         mergeIntoMasterDB(data.data);
-        saveMasterDBToLocalStorage();
+        cloudReady = true;
+        cloudConnected = true;
         renderSavedUsersList();
         updatePendingPwReqBadge();
         if (isAdminSession) renderAdminPanel();
         if (currentUser) {
           const updated = masterDB.users.find(u => u.id === currentUser.id);
-          if (updated) currentUser = updated;
-          await loadEmployeeIntoUI(currentUser);
+          if (updated) {
+            currentUser = updated;
+            if (sessionRole === 'employee_admin' && updated.permissions?.canView !== true) {
+              isAdminSession = false;
+              sessionRole = 'employee';
+              document.getElementById('adminPanelSection')?.classList.add('hidden');
+              document.getElementById('btnToggleAdmin')?.classList.add('hidden');
+              document.getElementById('dbToolsSection')?.classList.add('hidden');
+              document.getElementById('btnHeaderSaveCloud')?.classList.add('hidden');
+              document.getElementById('dailyAttendanceReportControls')?.classList.add('hidden');
+              showToast('تم سحب صلاحية لوحة الإدارة لهذا الحساب.', 'warning');
+            }
+            await loadEmployeeIntoUI(currentUser);
+            const reportControls = document.getElementById('dailyAttendanceReportControls');
+            if (reportControls) reportControls.classList.toggle('hidden', !isAdminSession || (isSubAdmin() && !getSubAdminPerm('canExportExcel')));
+          } else if (sessionRole === 'employee' || sessionRole === 'employee_admin') {
+            currentUser = null;
+            isAdminSession = false;
+            sessionRole = 'employee';
+            document.getElementById('appSection')?.classList.add('hidden');
+            document.getElementById('headerControls')?.classList.add('hidden');
+            document.getElementById('dbToolsSection')?.classList.add('hidden');
+            document.getElementById('btnHeaderSaveCloud')?.classList.add('hidden');
+            document.getElementById('dailyAttendanceReportControls')?.classList.add('hidden');
+            document.getElementById('loginSection')?.classList.remove('hidden');
+            setLoginFormDisabled(false, 'تم إيقاف الجلسة لأن الحساب لم يعد موجوداً في السحابة.');
+            showToast('الحساب لم يعد موجوداً في قاعدة البيانات السحابية.', 'error');
+          }
         }
         setCloudBadge('السحابة: متزامن', 'bg-emerald-950/60 border-emerald-500/70 text-emerald-300');
+        updateDbConnectionBadge();
         if (showFeedback) showToast('تم جلب البيانات من السحابة بنجاح', 'success');
         return true;
       } catch {
+        cloudConnected = false;
+        updateDbConnectionBadge();
         if (cloudTimer) clearTimeout(cloudTimer);
         setCloudBadge('السحابة: غير متصل', 'bg-rose-950/60 border-rose-500/70 text-rose-300');
         if (showFeedback) showToast('تعذر الجلب من السحابة', 'error');
@@ -1688,37 +1751,31 @@
       }
     }
 
+    let cloudSaveQueue = Promise.resolve();
     async function tripleSave(showFeedback = false) {
-      saveMasterDBToLocalStorage();
-      const encoded = encodeEncPayload({ ...masterDB, updatedAt: new Date().toISOString() });
-      let encSaved = false;
-      if (serverApiAvailable) {
-        try {
-          const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: encoded });
-          encSaved = res.ok;
-        } catch {}
+      // Compatibility name retained for existing call sites; all persistence goes to Supabase only.
+      if (!cloudReady || !cloudConnected) {
+        showToast('لم يتم الحفظ: الاتصال بالسحابة غير متاح. لا توجد نسخة محلية بديلة.', 'error');
+        return false;
       }
-      const cloudSaved = await saveToCloudSupabase(false);
-      if (showFeedback) {
-        if (encSaved && cloudSaved) showToast('تم الحفظ الثلاثي (محلي + UserDB + سحابة)', 'success');
-        else if (cloudSaved) showToast('تم الحفظ محلياً وفي السحابة', 'success');
-        else showToast('تم الحفظ محلياً (UserDB) بنجاح', 'success');
-      }
-      return true;
+      cloudSaveQueue = cloudSaveQueue.then(() => saveToCloudSupabase(false)).catch(() => false);
+      const saved = await cloudSaveQueue;
+      if (showFeedback || !saved) showToast(saved ? 'تم الحفظ على Supabase بنجاح' : 'فشل الحفظ على Supabase؛ تحقق من الاتصال.', saved ? 'success' : 'error');
+      return saved;
     }
 
     function updateDbConnectionBadge() {
       const badge = document.getElementById('dbConnectionBadge');
       const statusText = document.getElementById('dbStatusText');
-      if (serverApiAvailable) {
-        badge.textContent = 'متصل بـ users_db.enc';
-        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/70 text-emerald-300 text-[10px] font-bold';
-        statusText.textContent = 'الحفظ الثلاثي مفعل داخل users_db.enc وSupabase';
-      } else {
-        badge.textContent = 'تخزين محلي احتياطي';
-        badge.className = 'px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-500/70 text-amber-300 text-[10px] font-bold';
-        statusText.textContent = 'يعمل بالتخزين المحلي (localStorage + IndexedDB) مع مزامنة السحابة';
+      if (badge) {
+        badge.textContent = cloudConnected ? 'متصل بـ Supabase' : 'السحابة غير متصلة';
+        badge.className = cloudConnected
+          ? 'px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/70 text-emerald-300 text-[10px] font-bold'
+          : 'px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-500/70 text-amber-300 text-[10px] font-bold';
       }
+      if (statusText) statusText.textContent = cloudConnected
+        ? 'Supabase هو مصدر البيانات والحفظ الوحيد'
+        : 'يلزم الاتصال بـ Supabase؛ لا يتم استخدام نسخة محلية للتشغيل';
     }
 
     function updateHeaderMonthTitle() {
@@ -1773,8 +1830,8 @@
           const validPasswords = new Set([
             masterDB.managementPassword,
             masterDB.adminPassword,
-            isSubAdmin() ? masterDB.subAdminPassword : null,
-            DEFAULT_ADMIN_PASS
+            sessionRole === 'sub_admin' ? masterDB.subAdminPassword : null,
+            sessionRole === 'employee_admin' ? currentUser?.password : null
           ].filter(Boolean));
           if (!validPasswords.has(passInput.value)) {
             showToast('كلمة المرور غير صحيحة', 'error');
@@ -1828,25 +1885,6 @@
       m.classList.add('hidden'); m.classList.remove('flex');
     }
 
-    function openAppIDB() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_PHOTO_STORE)) req.result.createObjectStore(IDB_PHOTO_STORE); };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-    async function savePhotoToIDB(empId, dataUrl) {
-      try { const db = await openAppIDB(); return new Promise(r => { const tx = db.transaction(IDB_PHOTO_STORE, 'readwrite'); tx.objectStore(IDB_PHOTO_STORE).put(dataUrl, empId); tx.oncomplete = () => r(true); tx.onerror = () => r(false); }); } catch { return false; }
-    }
-    async function getPhotoFromIDB(empId) {
-      try { const db = await openAppIDB(); return new Promise(r => { const tx = db.transaction(IDB_PHOTO_STORE, 'readonly'); const req = tx.objectStore(IDB_PHOTO_STORE).get(empId); req.onsuccess = () => r(req.result || ''); req.onerror = () => r(''); }); } catch { return ''; }
-    }
-    async function deletePhotoFromIDB(empId) {
-      try { const db = await openAppIDB(); db.transaction(IDB_PHOTO_STORE, 'readwrite').objectStore(IDB_PHOTO_STORE).delete(empId); } catch {}
-    }
-
     function encodeEncPayload(obj) {
       const utf8Bytes = new TextEncoder().encode(JSON.stringify(obj));
       let bin = ''; utf8Bytes.forEach(b => bin += String.fromCharCode(b));
@@ -1863,9 +1901,9 @@
     }
     function mergeIntoMasterDB(data) {
       if (!data || typeof data !== 'object') return;
-      if (typeof data.adminPassword === 'string' && data.adminPassword) masterDB.adminPassword = data.adminPassword;
-      if (typeof data.managementPassword === 'string' && data.managementPassword) masterDB.managementPassword = data.managementPassword;
-      if (typeof data.subAdminPassword === 'string' && data.subAdminPassword) masterDB.subAdminPassword = data.subAdminPassword;
+      if (typeof data.adminPassword === 'string') masterDB.adminPassword = data.adminPassword;
+      if (typeof data.managementPassword === 'string') masterDB.managementPassword = data.managementPassword;
+      if (typeof data.subAdminPassword === 'string') masterDB.subAdminPassword = data.subAdminPassword;
       if (data.subAdminPermissions && typeof data.subAdminPermissions === 'object') {
         masterDB.subAdminPermissions = { ...DEFAULT_SUB_ADMIN_PERMS, ...data.subAdminPermissions };
       }
@@ -1880,6 +1918,7 @@
           canEdit: u.canEdit !== false,
           canDelete: u.canDelete !== false,
           goalVisible: u.goalVisible !== false,
+          permissions: (u.permissions && typeof u.permissions === 'object') ? { ...u.permissions } : {},
           recoveryCode: u.recoveryCode || ''
         }));
       }
@@ -1907,37 +1946,45 @@
       if (Array.isArray(data.passwordRequests)) masterDB.passwordRequests = data.passwordRequests;
       if (data.excelImportPreset && typeof data.excelImportPreset === 'object') masterDB.excelImportPreset = data.excelImportPreset;
     }
-    function loadMasterDBFromLocalStorage() {
-      try { const raw = localStorage.getItem(STORAGE_KEYS.MASTER_DB); if (raw) mergeIntoMasterDB(JSON.parse(raw)); } catch {}
-    }
-    function saveMasterDBToLocalStorage() {
-      try { localStorage.setItem(STORAGE_KEYS.MASTER_DB, JSON.stringify(masterDB)); } catch {}
-    }
     async function saveMasterDatabase(showFeedback = false) { return tripleSave(showFeedback); }
     function exportUsersDbEncFile() {
+      if (!isSuperAdmin()) { showToast('تصدير النسخة الاحتياطية متاح للمدير العام فقط', 'error'); return; }
       const encoded = encodeEncPayload({ ...masterDB, exportedAt: new Date().toISOString() });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([encoded], { type: 'application/octet-stream' }));
       a.download = 'users_db.enc'; a.click(); URL.revokeObjectURL(a.href);
       appendAuditLog('ACTIVITY', 'تصدير قاعدة البيانات', 'نجاح', 'تحميل users_db.enc');
-      tripleSave(false);
-      showToast('تم تحميل users_db.enc', 'success');
+      if (cloudReady && cloudConnected) tripleSave(false);
+      showToast('تم تحميل النسخة الاحتياطية users_db.enc', 'success');
     }
     function importUsersDbEnc(event) {
       const file = event.target.files[0]; if (!file) return;
+      if (!isSuperAdmin() || !cloudReady || !cloudConnected) {
+        showToast('استيراد النسخة الاحتياطية متاح للمدير العام عند الاتصال بالسحابة فقط', 'error');
+        event.target.value = ''; return;
+      }
+      if (!window.confirm('سيتم استيراد النسخة الاحتياطية ورفع بياناتها إلى Supabase. هل تريد المتابعة؟')) {
+        event.target.value = ''; return;
+      }
       const reader = new FileReader();
       reader.onload = async (e) => {
         const parsed = parseEncOrJson(String(e.target.result || ''));
         if (!parsed) { showToast('تعذر قراءة الملف', 'error'); return; }
+        const previousCloudData = JSON.parse(JSON.stringify(masterDB));
         mergeIntoMasterDB(parsed);
         appendAuditLog('ACTIVITY', 'استيراد قاعدة البيانات', 'نجاح', file.name);
-        await tripleSave(false);
+        const cloudSaved = await tripleSave(false);
+        if (!cloudSaved) {
+          masterDB = previousCloudData;
+          showToast('تعذر حفظ النسخة المستوردة على السحابة؛ أُعيدت البيانات السابقة في الذاكرة.', 'error');
+          return;
+        }
         renderSavedUsersList();
         updatePendingPwReqBadge();
-        setLoginFormDisabled(false, 'تم استيراد قاعدة البيانات — شاشة الدخول جاهزة.');
+        setLoginFormDisabled(false, 'تم استيراد النسخة الاحتياطية إلى السحابة.');
         if (isAdminSession) renderAdminPanel();
         if (currentUser) { const updated = masterDB.users.find(u => u.id === currentUser.id); if (updated) currentUser = updated; loadEmployeeIntoUI(currentUser); }
-        showToast('تم استيراد قاعدة البيانات بنجاح', 'success');
+        showToast('تم استيراد النسخة الاحتياطية إلى Supabase بنجاح', 'success');
       };
       reader.readAsText(file); event.target.value = '';
     }
@@ -1974,9 +2021,24 @@
     }
     function removeSavedUser(u) { masterDB.savedUsers = masterDB.savedUsers.filter(x => x.id !== u); tripleSave(false); renderSavedUsersList(); }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
-      setLoginFormDisabled(false);
+      if (!navigator.onLine) {
+        const warning = document.getElementById('loginWarning');
+        warning.textContent = 'لا يوجد اتصال بالإنترنت؛ تسجيل الدخول متاح عبر السحابة فقط.';
+        warning.classList.remove('hidden'); return;
+      }
+      setLoginFormDisabled(true, 'جاري التحقق من أحدث بيانات السحابة...');
+      const latestCloud = await loadFromCloudSupabase(false, 12000);
+      if (!latestCloud) {
+        setLoginFormDisabled(true, 'تعذر الاتصال بالسحابة؛ لا يمكن استخدام كلمات مرور محلية أو قديمة.');
+        const warning = document.getElementById('loginWarning');
+        warning.textContent = 'فشل التحقق السحابي. تحقق من الإنترنت وأعد المحاولة.';
+        warning.classList.remove('hidden'); return;
+      }
+      cloudReady = true; cloudConnected = true;
+      setLoginFormDisabled(false, 'تم التحقق من اتصال السحابة.');
+
       const rawUser = document.getElementById('loginUsername').value.trim();
       const pass = document.getElementById('loginPassword').value;
       const remember = document.getElementById('rememberUserCheck').checked;
@@ -1985,8 +2047,8 @@
       if (!rawUser) { warningEl.textContent = 'أدخل رقم الهوية أو ادمين'; warningEl.classList.remove('hidden'); return; }
 
       if (rawUser === 'ادمين' || rawUser.toLowerCase() === 'admin') {
-        const expectedPass = masterDB.adminPassword || DEFAULT_ADMIN_PASS;
-        if (pass !== expectedPass) {
+        const expectedPass = masterDB.adminPassword || '';
+        if (!expectedPass || pass !== expectedPass) {
           appendAuditLog('LOGIN', 'دخول المدير العام', 'مرفوض', 'كلمة مرور غير صحيحة');
           tripleSave(false);
           warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return;
@@ -2004,8 +2066,8 @@
       }
 
       if (rawUser === 'ادارة' || rawUser === 'ادمن_ادارة' || rawUser.toLowerCase() === 'sub_admin') {
-        const expectedPass = masterDB.subAdminPassword || masterDB.adminPassword || DEFAULT_ADMIN_PASS;
-        if (pass !== expectedPass) {
+        const expectedPass = masterDB.subAdminPassword || masterDB.adminPassword || '';
+        if (!expectedPass || pass !== expectedPass) {
           appendAuditLog('LOGIN', 'دخول أدمن الإدارة', 'مرفوض', 'كلمة مرور غير صحيحة');
           tripleSave(false);
           warningEl.textContent = 'كلمة المرور غير صحيحة'; warningEl.classList.remove('hidden'); return;
@@ -2035,10 +2097,14 @@
       let generatedFirstTimeCode = '';
       if (!emp.recoveryCode) { emp.recoveryCode = generateRecoveryCode(); generatedFirstTimeCode = emp.recoveryCode; }
       if (remember) upsertSavedUserEntry(rawUser, emp.name || '');
-      isAdminSession = false; sessionRole = 'employee'; currentUser = emp;
-      appendAuditLog('LOGIN', 'دخول موظف', 'ناجح', `${emp.id} - ${emp.name || ''}`);
+      currentUser = emp;
+      const hasAdminPanelAccess = emp.permissions?.canView === true;
+      isAdminSession = hasAdminPanelAccess;
+      sessionRole = hasAdminPanelAccess ? 'employee_admin' : 'employee';
+      appendAuditLog('LOGIN', hasAdminPanelAccess ? 'دخول مستخدم بصلاحيات إدارية' : 'دخول موظف', 'ناجح', `${emp.id} - ${emp.name || ''}`);
       tripleSave(false);
       enterApp();
+      if (isAdminSession) renderAdminPanel();
       if (generatedFirstTimeCode) showRecoveryCodeAlert(generatedFirstTimeCode);
     }
 
@@ -2049,15 +2115,28 @@
       document.getElementById('headerControls').classList.add('flex');
       document.getElementById('btnToggleAdmin').classList.toggle('hidden', !isAdminSession);
       document.getElementById('adminPanelSection').classList.toggle('hidden', !isAdminSession);
+      const dbTools = document.getElementById('dbToolsSection');
+      if (dbTools) dbTools.classList.toggle('hidden', !isSuperAdmin());
+      const headerCloudSave = document.getElementById('btnHeaderSaveCloud');
+      if (headerCloudSave) headerCloudSave.classList.toggle('hidden', !isSuperAdmin());
+      const reportControls = document.getElementById('dailyAttendanceReportControls');
+      if (reportControls) reportControls.classList.toggle('hidden', !isAdminSession || (isSubAdmin() && !getSubAdminPerm('canExportExcel')));
       loadEmployeeIntoUI(currentUser);
     }
     async function logout() {
       appendAuditLog('LOGIN', 'تسجيل خروج', 'ناجح', getActorLabel());
       await tripleSave(false);
       currentUser = null; isAdminSession = false; sessionRole = 'employee';
+      selectedAdminEmployeeIds = new Set();
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('headerControls').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
+      const dbTools = document.getElementById('dbToolsSection');
+      if (dbTools) dbTools.classList.add('hidden');
+      const headerCloudSave = document.getElementById('btnHeaderSaveCloud');
+      if (headerCloudSave) headerCloudSave.classList.add('hidden');
+      const reportControls = document.getElementById('dailyAttendanceReportControls');
+      if (reportControls) reportControls.classList.add('hidden');
       document.getElementById('loginPassword').value = '';
       initDefaultDate();
       const lateField = document.getElementById('recLateThreshold');
@@ -2075,7 +2154,7 @@
       if (titleEl) {
         titleEl.textContent = isSuperAdmin()
           ? 'لوحة تحكم المدير العام (ادمين)'
-          : 'لوحة تحكم أدمن الإدارة (صلاحيات محددة من المدير العام)';
+          : (sessionRole === 'employee_admin' ? 'لوحة التحكم بصلاحيات المستخدم الممنوحة من المدير العام' : 'لوحة تحكم أدمن الإدارة (صلاحيات محددة من المدير العام)');
       }
       const roleControls = document.getElementById('superAdminRoleControls');
       if (roleControls) roleControls.classList.toggle('hidden', !isSuperAdmin());
@@ -2084,19 +2163,46 @@
       if (goalInp) goalInp.value = String(masterDB.goalThreshold || 16);
 
       const subPassInp = document.getElementById('subAdminPasswordInput');
-      if (subPassInp) subPassInp.value = masterDB.subAdminPassword || masterDB.adminPassword || DEFAULT_ADMIN_PASS;
+      if (subPassInp) subPassInp.value = masterDB.subAdminPassword || masterDB.adminPassword || '';
 
+      const targets = getSelectedPermissionTargets();
       document.querySelectorAll('#subAdminPermsCheckboxes input[data-perm]').forEach(cb => {
         const perm = cb.getAttribute('data-perm');
-        cb.checked = Boolean(masterDB.subAdminPermissions?.[perm]);
+        if (targets.length) cb.checked = targets.every(t => {
+          if (t.type === 'sub') return Boolean(masterDB.subAdminPermissions?.[perm]);
+          if (Object.prototype.hasOwnProperty.call(t.user.permissions || {}, perm)) return Boolean(t.user.permissions[perm]);
+          return (perm === 'canEdit' || perm === 'canDelete') ? t.user[perm] !== false : false;
+        });
+        else cb.checked = Boolean(masterDB.subAdminPermissions?.[perm]);
       });
     }
 
+    function getSelectedPermissionTargets() {
+      const targets = [];
+      if (selectedAdminEmployeeIds.has('__sub_admin__')) targets.push({ type: 'sub' });
+      masterDB.users.filter(u => selectedAdminEmployeeIds.has(u.id)).forEach(user => targets.push({ type: 'user', user }));
+      return targets;
+    }
     function toggleSubAdminPerm(perm, checked) {
-      if (!isSuperAdmin()) { showToast('تعديل صلاحيات أدمن الإدارة متاح للمدير العام فقط', 'error'); return; }
-      masterDB.subAdminPermissions = { ...DEFAULT_SUB_ADMIN_PERMS, ...(masterDB.subAdminPermissions || {}), [perm]: checked };
-      appendAuditLog('ACTIVITY', 'تحديث صلاحية أدمن الإدارة', 'نجاح', `${perm}=${checked}`);
+      if (!isSuperAdmin()) { showToast('تعديل الصلاحيات متاح للمدير العام فقط', 'error'); return; }
+      const targets = getSelectedPermissionTargets();
+      if (!targets.length) {
+        masterDB.subAdminPermissions = { ...DEFAULT_SUB_ADMIN_PERMS, ...(masterDB.subAdminPermissions || {}), [perm]: checked };
+        appendAuditLog('ACTIVITY', 'تحديث صلاحية أدمن الإدارة', 'نجاح', `${perm}=${checked}`);
+      } else {
+        targets.forEach(target => {
+          if (target.type === 'sub') {
+            masterDB.subAdminPermissions = { ...DEFAULT_SUB_ADMIN_PERMS, ...(masterDB.subAdminPermissions || {}), [perm]: checked };
+          } else {
+            const user = target.user;
+            user.permissions = { ...(user.permissions || {}), [perm]: checked };
+            if (perm === 'canEdit' || perm === 'canDelete') user[perm] = checked;
+          }
+        });
+        appendAuditLog('ACTIVITY', 'تطبيق صلاحيات على المحددين', 'نجاح', `${targets.map(t => t.type === 'sub' ? 'أدمن الإدارة' : t.user.id).join(', ')}: ${perm}=${checked}`);
+      }
       tripleSave(false);
+      syncSubAdminControlsUI();
     }
     function saveSubAdminPassword() {
       if (!isSuperAdmin()) { showToast('تغيير كلمة سر أدمن الإدارة متاح للمدير العام فقط', 'error'); return; }
@@ -2133,7 +2239,7 @@
     }
     function applyGoalVisibilityExceptSelected(showOthers) {
       if (!isSuperAdmin()) { showToast('تعديل ظهور الهدف متاح للمدير العام فقط', 'error'); return; }
-      if (!selectedAdminEmployeeIds.size) { showToast('حدد موظفاً واحداً على الأقل لتطبيق الاستثناء', 'warning'); return; }
+      if (!getSelectedAdminEmployees().length) { showToast('حدد موظفاً واحداً على الأقل لتطبيق الاستثناء', 'warning'); return; }
       masterDB.globalGoalVisible = true;
       masterDB.users.forEach(emp => {
         emp.goalVisible = selectedAdminEmployeeIds.has(emp.id) ? !showOthers : showOthers;
@@ -2185,10 +2291,24 @@
         <td class="py-1.5 px-2.5 border-l border-slate-200">كامل</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
         <td class="py-1.5 px-2.5 border-l border-slate-200">مخفي</td>
-        <td class="py-1.5 px-2.5 border-l border-slate-200">${isSuperAdmin() ? `<input type="password" id="adminTablePassInput" value="${masterDB.adminPassword || DEFAULT_ADMIN_PASS}" class="win-input w-28 py-0.5" />` : '•••'}</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">${isSuperAdmin() ? `<input type="password" id="adminTablePassInput" value="${masterDB.adminPassword || ''}" class="win-input w-28 py-0.5" />` : '•••'}</td>
         <td class="py-1.5 px-2.5 text-center">${isSuperAdmin() ? `<button type="button" onclick="saveAdminPasswordFromTable()" class="win-btn bg-indigo-700 text-white text-[10px] py-0.5">حفظ السر</button>` : 'مقفل'}</td>
       </tr>`;
 
+      const subAdminRow = `<tr class="bg-amber-50">
+        <td class="py-1.5 px-2.5 border-l border-slate-200 text-center">${isSuperAdmin() ? `<input type="checkbox" aria-label="تحديد أدمن الإدارة" ${selectedAdminEmployeeIds.has('__sub_admin__') ? 'checked' : ''} onchange="toggleAdminEmployeeSelection('__sub_admin__', this.checked)" />` : '-'}</td>
+        <td class="py-1.5 px-2.5 font-extrabold text-amber-900 border-l border-slate-200">ادارة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">أدمن الإدارة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">لوحة الإدارة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">حساب إداري</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">صلاحيات محددة</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">-</td>
+        <td class="py-1.5 px-2.5 border-l border-slate-200">•••</td>
+        <td class="py-1.5 px-2.5 text-center">حساب ثابت</td>
+      </tr>`;
       const empRows = filteredUsers.map(emp => `<tr class="hover:bg-slate-50 ${currentUser && emp.id === currentUser.id ? 'bg-blue-50' : ''}">
         <td class="py-1.5 px-2.5 border-l border-slate-200 text-center"><input type="checkbox" aria-label="تحديد الموظف ${emp.id}" ${selectedAdminEmployeeIds.has(emp.id) ? 'checked' : ''} onchange="toggleAdminEmployeeSelection('${emp.id}', this.checked)" /></td>
         <td class="py-1.5 px-2.5 font-bold border-l border-slate-200">${emp.id}</td>
@@ -2218,18 +2338,19 @@
         </td>
       </tr>`).join('');
 
-      tbody.innerHTML = superAdminRow + (empRows || `<tr><td colspan="12" class="py-4 text-center text-slate-400">لا توجد نتائج مطابقة</td></tr>`);
+      tbody.innerHTML = superAdminRow + subAdminRow + (empRows || `<tr><td colspan="12" class="py-4 text-center text-slate-400">لا توجد نتائج مطابقة</td></tr>`);
       updateAdminEmployeeSelectionCount();
     }
 
     function updateAdminEmployeeSelectionCount() {
-      selectedAdminEmployeeIds = new Set([...selectedAdminEmployeeIds].filter(id => masterDB.users.some(u => u.id === id)));
+      selectedAdminEmployeeIds = new Set([...selectedAdminEmployeeIds].filter(id => id === '__sub_admin__' || masterDB.users.some(u => u.id === id)));
       const el = document.getElementById('adminSelectedEmployeesCount');
       if (el) el.textContent = `المحدد: ${selectedAdminEmployeeIds.size}`;
     }
     function toggleAdminEmployeeSelection(id, checked) {
       if (checked) selectedAdminEmployeeIds.add(id); else selectedAdminEmployeeIds.delete(id);
       updateAdminEmployeeSelectionCount();
+      syncSubAdminControlsUI();
     }
     function selectAllAdminEmployees(checked) {
       selectedAdminEmployeeIds = checked ? new Set(masterDB.users.map(u => u.id)) : new Set();
@@ -2260,7 +2381,7 @@
       const ids = selected.map(u => u.id);
       openConfirmModal('حذف الموظفين المحددين', `سيتم حذف ${ids.length} موظفاً وكافة سجلاتهم نهائياً. هل تريد المتابعة؟`, () => {
         masterDB.users = masterDB.users.filter(u => !ids.includes(u.id));
-        ids.forEach(id => { delete masterDB.records[id]; delete masterDB.photos[id]; deletePhotoFromIDB(id); });
+        ids.forEach(id => { delete masterDB.records[id]; delete masterDB.photos[id]; });
         masterDB.savedUsers = masterDB.savedUsers.filter(u => !ids.includes(u.id));
         selectedAdminEmployeeIds.clear();
         if (currentUser && ids.includes(currentUser.id)) {
@@ -2290,15 +2411,18 @@
       }
       const emp = masterDB.users.find(u => u.id === id); if (!emp) return;
       emp[perm] = checked;
+      emp.permissions = { ...(emp.permissions || {}), [perm]: checked };
       appendAuditLog('ACTIVITY', 'تحديث صلاحية موظف', 'نجاح', `${id}: ${perm}=${checked}`);
       tripleSave(false);
+      syncSubAdminControlsUI();
       if (currentUser && currentUser.id === id) { currentUser = emp; applyPermissionsToUI(); }
     }
     function bulkSetPermissions(canEditVal, canDeleteVal) {
       if (!canManageEmployeePermissions()) { showToast('لا تملك صلاحية تعديل صلاحيات الموظفين', 'error'); return; }
       masterDB.users.forEach(u => {
-        if (canEditVal !== null) u.canEdit = canEditVal;
-        if (canDeleteVal !== null) u.canDelete = canDeleteVal;
+        u.permissions = { ...(u.permissions || {}) };
+        if (canEditVal !== null) { u.canEdit = canEditVal; u.permissions.canEdit = canEditVal; }
+        if (canDeleteVal !== null) { u.canDelete = canDeleteVal; u.permissions.canDelete = canDeleteVal; }
       });
       appendAuditLog('ACTIVITY', 'تعديل صلاحيات جماعي', 'نجاح', `edit=${canEditVal}, delete=${canDeleteVal}`);
       tripleSave(true);
@@ -2367,7 +2491,7 @@
       if (isSubAdmin() && !getSubAdminPerm('canDelete')) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
       openConfirmModal('حذف موظف', `حذف الموظف (${id}) ورمز التحقق وكافة سجلاته نهائياً؟`, () => {
         masterDB.users = masterDB.users.filter(u => u.id !== id);
-        delete masterDB.records[id]; delete masterDB.photos[id]; deletePhotoFromIDB(id);
+        delete masterDB.records[id]; delete masterDB.photos[id];
         masterDB.savedUsers = masterDB.savedUsers.filter(u => u.id !== id);
         appendAuditLog('ACTIVITY', 'حذف موظف', 'نجاح', id);
         tripleSave(false);
@@ -2699,7 +2823,7 @@
 
     async function loadEmployeeIntoUI(emp) {
       if (!emp) return;
-      const roleLabel = isSuperAdmin() ? 'المدير العام' : (isSubAdmin() ? 'أدمن الإدارة' : (emp.name || emp.id));
+      const roleLabel = isSuperAdmin() ? 'المدير العام' : (sessionRole === 'employee_admin' ? 'مستخدم بصلاحيات إدارية' : (isSubAdmin() ? 'أدمن الإدارة' : (emp.name || emp.id)));
       document.getElementById('activeUserLabel').textContent = isAdminSession ? `${roleLabel} — ${emp.name || emp.id}` : (emp.name || emp.id);
       document.getElementById('empNameInput').value = emp.name || '';
       document.getElementById('empIdInput').value = emp.id || '';
@@ -2713,7 +2837,7 @@
       document.getElementById('photoZoomSlider').value = 1;
       document.getElementById('zoomValueLabel').textContent = '100%';
 
-      let savedPhoto = masterDB.photos[emp.id] || await getPhotoFromIDB(emp.id);
+      let savedPhoto = masterDB.photos[emp.id] || '';
       if (savedPhoto) { photoState.rawSrc = savedPhoto; img.src = savedPhoto; img.classList.remove('hidden'); ph.classList.add('hidden'); applyPhotoTransform(); }
       else { photoState.rawSrc = ''; img.src = ''; img.classList.add('hidden'); ph.classList.remove('hidden'); }
 
@@ -2743,7 +2867,7 @@
       const idx = masterDB.users.findIndex(u => u.id === currentUser.id);
       if (idx >= 0) masterDB.users[idx] = currentUser;
       upsertSavedUserEntry(currentUser.id, currentUser.name);
-      saveMasterDBToLocalStorage();
+      tripleSave(false);
     }
 
     function handlePhotoUpload(event) {
@@ -2752,7 +2876,7 @@
       reader.onload = async (e) => {
         const src = String(e.target.result || '');
         photoState.rawSrc = src; photoState.zoom = 1; photoState.offsetX = 0; photoState.offsetY = 0;
-        masterDB.photos[currentUser.id] = src; await savePhotoToIDB(currentUser.id, src);
+        masterDB.photos[currentUser.id] = src; 
         appendAuditLog('ACTIVITY', 'رفع صورة موظف', 'نجاح', currentUser.id);
         await tripleSave(false);
         const img = document.getElementById('empPhotoPreview'); img.src = src; img.classList.remove('hidden'); document.getElementById('photoPlaceholder').classList.add('hidden');
@@ -2789,7 +2913,7 @@
         photoState.rawSrc = croppedDataUrl; photoState.zoom = 1; photoState.offsetX = 0; photoState.offsetY = 0;
         document.getElementById('photoZoomSlider').value = 1; document.getElementById('zoomValueLabel').textContent = '100%';
         const previewEl = document.getElementById('empPhotoPreview'); if (previewEl) { previewEl.src = croppedDataUrl; applyPhotoTransform(); }
-        masterDB.photos[currentUser.id] = croppedDataUrl; await savePhotoToIDB(currentUser.id, croppedDataUrl);
+        masterDB.photos[currentUser.id] = croppedDataUrl; 
         appendAuditLog('ACTIVITY', 'حفظ وقص صورة موظف', 'نجاح', currentUser.id);
         await tripleSave(false); showToast('تم قص الصورة وحفظها بنجاح', 'success');
       };
@@ -2797,7 +2921,7 @@
     }
     async function clearEmployeePhoto() {
       if (!currentUser) return;
-      delete masterDB.photos[currentUser.id]; await deletePhotoFromIDB(currentUser.id);
+      delete masterDB.photos[currentUser.id]; 
       appendAuditLog('ACTIVITY', 'حذف صورة موظف', 'نجاح', currentUser.id);
       await tripleSave(false);
       photoState.rawSrc = ''; const img = document.getElementById('empPhotoPreview'); img.src = ''; img.classList.add('hidden');
@@ -3109,6 +3233,105 @@
       await saveExcelWorkbookAs(wb, `كشف_مواصلات_الموظفين_المحددين_${getLocalDateISO()}.xlsx`, `تصدير ${selected.length} موظف`);
     }
 
+    async function exportDailyAttendanceReport() {
+      if (!isAdminSession) { showToast('تقرير الحضور اليومي متاح للحسابات الإدارية فقط', 'error'); return; }
+      if (!cloudReady || !cloudConnected) { showToast('لا يمكن إصدار تقرير دقيق دون اتصال بقاعدة البيانات السحابية.', 'error'); return; }
+      if (isSubAdmin() && !getSubAdminPerm('canExportExcel')) { showToast('لا تملك صلاحية تصدير Excel', 'error'); return; }
+      if (typeof ExcelJS === 'undefined') { showToast('مكتبة Excel غير متاحة حالياً', 'error'); return; }
+
+      const date = document.getElementById('dailyAttendanceReportDate')?.value || getLocalDateISO();
+      const filter = document.getElementById('dailyAttendanceReportFilter')?.value || 'all';
+      const selectedIds = [...selectedAdminEmployeeIds].filter(id => id !== '__sub_admin__');
+      if (selectedAdminEmployeeIds.size && !selectedIds.length) {
+        showToast('حدد موظفاً واحداً على الأقل للتقرير، أو ألغِ التحديد لإصدار تقرير جميع الموظفين.', 'warning');
+        return;
+      }
+      let employees = masterDB.users.slice();
+      if (selectedIds.length) employees = employees.filter(emp => selectedIds.includes(emp.id));
+
+      const rows = employees.map(emp => {
+        const daily = getEmployeeRecords(emp.id).filter(rec => rec.date === date);
+        const rec = daily.length ? daily[daily.length - 1] : null;
+        const status = rec ? normalizeStatus(rec.status) : 'لم يسجل';
+        return {
+          id: emp.id || '',
+          name: emp.name || '',
+          jobTitle: emp.jobTitle || '',
+          ministry: emp.ministry || '',
+          status,
+          time: rec ? normalizeHHMM(rec.time || '') : '',
+          notes: rec ? (rec.notes || '') : '',
+          present: status === 'حضور'
+        };
+      }).filter(row => filter !== 'present' || row.present);
+
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('الحضور اليومي', { views: [{ rightToLeft: true, showGridLines: true, state: 'frozen', ySplit: 4 }] });
+      ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
+      const borderThin = {
+        top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        left: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
+        right: { style: 'thin', color: { argb: 'FF94A3B8' } }
+      };
+      ws.mergeCells('A1:H1');
+      ws.getCell('A1').value = 'كشف الحضور اليومي للموظفين';
+      ws.getCell('A1').font = { name: 'Cairo', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+      ws.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+      ws.getCell('A1').alignment = { vertical: 'middle', horizontal: 'center' };
+      ws.getRow(1).height = 30;
+      ws.mergeCells('A2:H2');
+      ws.getCell('A2').value = `التاريخ: ${date}    |    عدد الحاضرين: ${rows.filter(r => r.present).length}    |    عدد المدرجين: ${rows.length}`;
+      ws.getCell('A2').font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FF1E3A8A' } };
+      ws.getCell('A2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+      ws.getCell('A2').alignment = { vertical: 'middle', horizontal: 'center' };
+      ws.getRow(2).height = 24;
+
+      const headers = ['م', 'رقم الهوية', 'اسم الموظف', 'المسمى الوظيفي', 'مكان العمل', 'الحالة', 'ساعة الحضور', 'الملاحظات'];
+      ws.addRow([]);
+      const headerRow = ws.addRow(headers);
+      headerRow.height = 26;
+      ws.autoFilter = { from: 'A4', to: 'H4' };
+      headerRow.eachCell(cell => {
+        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF334155' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        cell.border = borderThin;
+      });
+
+      rows.forEach((row, index) => {
+        const excelRow = ws.addRow([index + 1, row.id, row.name, row.jobTitle, row.ministry, row.status, row.time, row.notes]);
+        excelRow.height = 23;
+        excelRow.eachCell(cell => {
+          cell.font = { name: 'Cairo', size: 10, color: { argb: 'FF0F172A' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = borderThin;
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: index % 2 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+        });
+        if (row.present) {
+          excelRow.getCell(6).font = { name: 'Cairo', size: 10, bold: true, color: { argb: 'FF047857' } };
+        }
+      });
+
+      const summaryRow = ws.addRow(['إجمالي الحاضرين', '', '', '', '', rows.filter(r => r.present).length, '', '']);
+      ws.mergeCells(`A${summaryRow.number}:E${summaryRow.number}`);
+      summaryRow.getCell(1).value = 'إجمالي الحاضرين';
+      summaryRow.getCell(6).value = rows.filter(r => r.present).length;
+      summaryRow.height = 25;
+      summaryRow.eachCell(cell => {
+        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FF064E3B' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.border = borderThin;
+      });
+      ws.columns = [
+        { width: 7 }, { width: 16 }, { width: 27 }, { width: 23 },
+        { width: 25 }, { width: 16 }, { width: 16 }, { width: 34 }
+      ];
+      const suffix = filter === 'present' ? 'الحاضرين' : 'جميع_الموظفين';
+      await saveExcelWorkbookAs(wb, `كشف_الحضور_اليومي_${date}_${suffix}.xlsx`, `تقرير حضور يومي ${date} - ${rows.length} موظف`);
+    }
+
     function normalizeExcelHeader(value) { return String(value ?? '').trim().toLowerCase().replace(/[\s\u0640:：()（）\[\]【】_-]+/g, ''); }
     function excelCellDateToISO(value) {
       if (value instanceof Date && !isNaN(value.getTime())) return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
@@ -3223,7 +3446,7 @@
       syncCurrentEmployeeMeta, handlePhotoUpload, onPhotoZoomChange, saveCroppedPhoto,
       clearEmployeePhoto, updateDayNameFromDate, saveLateThresholdSetting, openComboList,
       renderComboList, selectComboItem, deleteComboItem, calcFormRowTotal,
-      clearAttendanceDetailsForNonPresent, saveAttendanceRecord, exportToExcel, handleExcelImport,
+      clearAttendanceDetailsForNonPresent, saveAttendanceRecord, exportToExcel, exportDailyAttendanceReport, handleExcelImport,
       onMonthFilterChange, confirmDeleteSelectedMonth, confirmClearAllRecords, previewRecordModal,
       editRecordIntoForm, deleteRecordReal, printSingleDayPreview, closePreviewModal
     });
