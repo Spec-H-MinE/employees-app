@@ -1230,16 +1230,41 @@
 
     function canCurrentUserEdit() {
       if (isSuperAdmin()) return true;
-      if (sessionRole === 'employee_admin') return getSubAdminPerm('canEdit');
-      if (isSubAdmin()) return getSubAdminPerm('canEdit');
-      return currentUser ? currentUser.canEdit !== false : false;
+      if (!currentUser) return false;
+      // Employee-specific permissions take precedence over legacy flags.
+      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canEdit')) {
+        return currentUser.permissions.canEdit === true;
+      }
+      if (sessionRole === 'employee_admin' || isSubAdmin()) return getSubAdminPerm('canEdit');
+      return currentUser.canEdit !== false;
     }
 
     function canCurrentUserDelete() {
       if (isSuperAdmin()) return true;
-      if (sessionRole === 'employee_admin') return getSubAdminPerm('canDelete');
-      if (isSubAdmin()) return getSubAdminPerm('canDelete');
-      return currentUser ? currentUser.canDelete !== false : false;
+      if (!currentUser) return false;
+      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canDelete')) {
+        return currentUser.permissions.canDelete === true;
+      }
+      if (sessionRole === 'employee_admin' || isSubAdmin()) return getSubAdminPerm('canDelete');
+      return currentUser.canDelete !== false;
+    }
+
+    function canCurrentUserEditAttendanceTime() {
+      if (isSuperAdmin()) return true;
+      if (!currentUser) return false;
+      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canEditAttendanceTime')) {
+        return currentUser.permissions.canEditAttendanceTime === true;
+      }
+      return isSubAdmin() && getSubAdminPerm('canEditAttendanceTime');
+    }
+
+    function canCurrentUserEditLateThreshold() {
+      if (isSuperAdmin()) return true;
+      if (!currentUser) return false;
+      if (currentUser.permissions && Object.prototype.hasOwnProperty.call(currentUser.permissions, 'canEditLateThreshold')) {
+        return currentUser.permissions.canEditLateThreshold === true;
+      }
+      return isSubAdmin() && getSubAdminPerm('canEditLateThreshold');
     }
 
     function handleHeaderPrintClick() {
@@ -2815,8 +2840,8 @@
     function applyPermissionsToUI() {
       const attendanceTimeField = document.getElementById('recTime');
       const lateThresholdField = document.getElementById('recLateThreshold');
-      const canTime = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditAttendanceTime')) || Boolean(currentUser?.permissions?.canEditAttendanceTime);
-      const canLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold')) || Boolean(currentUser?.permissions?.canEditLateThreshold);
+      const canTime = canCurrentUserEditAttendanceTime();
+      const canLate = canCurrentUserEditLateThreshold();
       if (attendanceTimeField) attendanceTimeField.readOnly = !canTime;
       if (lateThresholdField) lateThresholdField.readOnly = !canLate;
       applyGoalVisibilityToCurrentUser();
@@ -3020,8 +3045,8 @@
       const fromPlace = document.getElementById('recFrom').value.trim();
       const toPlace = document.getElementById('recTo').value.trim();
       const workPlace = document.getElementById('recWorkPlace').value.trim();
-      const canEditTime = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditAttendanceTime'));
-      const canEditLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
+      const canEditTime = canCurrentUserEditAttendanceTime();
+      const canEditLate = canCurrentUserEditLateThreshold();
       const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : '');
       const lateThreshold = canEditLate ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00') : normalizeHHMM(masterDB.lateThreshold || '09:00');
       if (canEditLate) masterDB.lateThreshold = lateThreshold;
