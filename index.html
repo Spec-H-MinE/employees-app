@@ -634,7 +634,8 @@
             <button type="button" onclick="applyGoalVisibilityToSelected(false)" class="win-btn bg-slate-600 hover:bg-slate-700 text-white text-[11px] py-0.5">إخفاء الهدف للمحددين</button>
           </div>
         </div>
-        <p class="text-[10px] font-semibold text-indigo-900">حدد أدمن الإدارة أو موظفاً أو أكثر من الجدول أدناه، ثم فعّل أو عطّل الصلاحيات من الخيارات نفسها. عند عدم تحديد أي حساب، تُطبّق الخيارات على أدمن الإدارة.</p>
+        <p class="text-[10px] font-semibold text-indigo-900">حدد الحساب أو الحسابات من الجدول أدناه. ستُطبّق الصلاحيات على الحسابات المحددة فقط، ولن تُطبّق على أي حساب عند عدم وجود تحديد.</p>
+        <div id="permissionTargetsDisplay" class="rounded border border-indigo-200 bg-white px-3 py-2 text-[11px] text-slate-700" aria-live="polite"><span class="font-bold">الحسابات المستهدفة:</span> <span>لم يتم تحديد أي حساب</span></div>
 
         <div id="subAdminPermsCheckboxes" class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2.5 rounded border border-indigo-200 font-bold text-[11px] text-slate-800">
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEdit" onchange="toggleSubAdminPerm('canEdit', this.checked)" /><span>تعديل السجلات</span></label>
@@ -856,20 +857,19 @@
             <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)" class="hidden" />
           </label>
           <div id="dailyAttendanceReportControls" class="flex flex-wrap items-center gap-1.5">
-            <input type="date" id="dailyAttendanceReportDate" class="win-input w-36 py-0.5 text-[11px]" aria-label="تاريخ تقرير الحضور اليومي" />
-            <select id="dailyAttendanceReportFilter" class="win-input w-32 py-0.5 text-[11px]" aria-label="تصفية تقرير الحضور">
-              <option value="all">جميع الموظفين</option>
+            <input type="date" id="dailyAttendanceReportDate" class="win-input w-36 py-0.5 text-[11px] text-slate-900" aria-label="تاريخ تقرير الحضور اليومي" />
+            <select id="dailyAttendanceReportFilter" class="win-input w-32 py-0.5 text-[11px] text-slate-900" aria-label="تصفية تقرير الحضور">
+              <option value="all" selected>جميع الموظفين</option>
               <option value="present">الحاضرون فقط</option>
             </select>
             <button type="button" onclick="exportDailyAttendanceReport()" class="win-btn bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] py-0.5">تقرير الحضور اليومي</button>
           </div>
         </div>
       </div>
-      <div id="dailyAttendanceReportPreview" class="hidden px-3 pb-2 no-print"></div>
       <form id="attendanceForm" onsubmit="saveAttendanceRecord(event)" class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
         <div>
           <label class="block text-[11px] font-bold text-slate-700 mb-0.5">التاريخ</label>
-          <input type="date" id="recDate" required onchange="updateDayNameFromDate()" class="win-input w-full font-bold" />
+          <input type="date" id="recDate" required onchange="updateDayNameFromDate(); applyPermissionsToUI()" class="win-input w-full font-bold" />
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-700 mb-0.5">اليوم</label>
@@ -1281,24 +1281,10 @@
     }
 
     function resetDailyReportAfterPrint() {
-      const preview = document.getElementById('dailyAttendanceReportPreview');
-      if (!preview || preview.classList.contains('hidden')) return;
-      const today = getLocalDateISO();
       const dateField = document.getElementById('dailyAttendanceReportDate');
       const filterField = document.getElementById('dailyAttendanceReportFilter');
-      if (dateField) dateField.value = today;
+      if (dateField) dateField.value = getLocalDateISO();
       if (filterField) filterField.value = 'all';
-      let employees = [];
-      if (!isAdminSession) employees = currentUser ? [currentUser] : [];
-      else if (isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canViewOtherRecords'))) employees = masterDB.users.slice();
-      else if (sessionRole === 'employee_admin' && String(currentUser?.id) === String(sessionUserId)) employees = [currentUser];
-      const rows = employees.map(emp => {
-        const recs = getEmployeeRecords(emp.id).filter(rec => rec.date === today);
-        const rec = recs.length ? recs[recs.length - 1] : null;
-        const status = rec ? normalizeStatus(rec.status) : 'لم يسجل';
-        return { id: emp.id || '', name: emp.name || '', jobTitle: emp.jobTitle || '', ministry: emp.ministry || '', status, time: rec ? normalizeHHMM(rec.time || '') : '', notes: rec ? (rec.notes || '') : '', present: status === 'حضور' };
-      });
-      renderDailyAttendanceReportPreview(rows, today, 'all');
     }
     function handleHeaderPrintClick() {
       const printingOther = isSubAdmin() && (sessionRole === 'sub_admin' || String(currentUser?.id) !== String(sessionUserId));
@@ -1616,8 +1602,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       updateHeaderMonthTitle();
       initDefaultDate();
-      const dailyReportDate = document.getElementById('dailyAttendanceReportDate');
-      if (dailyReportDate) dailyReportDate.value = getLocalDateISO();
+      initializeDailyReportControls();
       initPhotoDragListeners();
       initDraggableWindows();
       setLoginFormDisabled(false, 'شاشة الدخول متاحة مباشرة.');
@@ -1664,8 +1649,9 @@
         cloudConnected = true;
         renderSavedUsersList();
         updatePendingPwReqBadge();
-        setLoginFormDisabled(false, 'تم الاتصال بقاعدة البيانات السحابية؛ يمكنك تسجيل الدخول.');
-        setSplashProgress(100, 'تم تحميل البيانات السحابية بنجاح');
+        const resumed = resumeActiveTabSession();
+        if (!resumed) setLoginFormDisabled(false, 'تم الاتصال بقاعدة البيانات السحابية؛ يمكنك تسجيل الدخول.');
+        setSplashProgress(100, resumed ? 'تم استعادة جلسة الحساب المفتوحة' : 'تم تحميل البيانات السحابية بنجاح');
       } else {
         cloudReady = false;
         cloudConnected = false;
@@ -1846,6 +1832,14 @@
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
+    function initializeDailyReportControls() {
+      const dateInput = document.getElementById('dailyAttendanceReportDate');
+      const filterSelect = document.getElementById('dailyAttendanceReportFilter');
+      if (dateInput && !dateInput.value) dateInput.value = getLocalDateISO();
+      if (dateInput && !/^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)) dateInput.value = getLocalDateISO();
+      if (filterSelect && !filterSelect.value) filterSelect.value = 'all';
+    }
+
     function initDefaultDate() {
       const dateField = document.getElementById('recDate');
       if (dateField) dateField.value = getLocalDateISO();
@@ -2047,26 +2041,43 @@
       reader.readAsText(file); event.target.value = '';
     }
 
+    const DEVICE_SAVED_USERS_KEY = 'transport_saved_users_v1';
+    function readDeviceSavedUsers() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(DEVICE_SAVED_USERS_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed.filter(x => x && typeof x.id === 'string') : [];
+      } catch { return []; }
+    }
+    function writeDeviceSavedUsers(users) {
+      try { localStorage.setItem(DEVICE_SAVED_USERS_KEY, JSON.stringify(users)); } catch { showToast('تعذر حفظ قائمة الدخول السريع على هذا الجهاز.', 'warning'); }
+    }
     function upsertSavedUserEntry(id, name = '') {
-      const existing = masterDB.savedUsers.find(x => x.id === id);
-      if (existing) { if (name) existing.name = name; } else masterDB.savedUsers.unshift({ id, name: name || '' });
+      const users = readDeviceSavedUsers();
+      const existing = users.find(x => x.id === String(id));
+      if (existing) { if (name) existing.name = name; }
+      else users.unshift({ id: String(id), name: name || '' });
+      writeDeviceSavedUsers(users.slice(0, 50));
+      renderSavedUsersList();
     }
     function renderSavedUsersList() {
       const container = document.getElementById('savedUsersList');
-      if (!masterDB.savedUsers.length) { container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-white rounded-xl border border-dashed border-slate-300">لا يوجد مستخدمون محفوظون</div>`; return; }
-      container.innerHTML = masterDB.savedUsers.map(u => {
+      if (!container) return;
+      const savedUsers = readDeviceSavedUsers();
+      if (!savedUsers.length) { container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-white rounded-xl border border-dashed border-slate-300">لا يوجد مستخدمون سجلوا الدخول من هذا الجهاز بعد</div>`; return; }
+      container.innerHTML = savedUsers.map(u => {
         const isSuper = (u.id === 'ادمين' || u.id === 'admin');
         const isSub = (u.id === 'ادارة' || u.id === 'ادمن_ادارة' || u.id === 'sub_admin');
-        const emp = masterDB.users.find(x => x.id === u.id);
+        const emp = masterDB.users.find(x => String(x.id) === String(u.id));
         const empName = (emp && emp.name) || u.name || '';
         const icon = isSuper ? '👑' : (isSub ? '🛡️' : '🆔');
         const label = isSuper ? 'ادمين (المدير العام)' : (isSub ? 'ادارة (أدمن الإدارة)' : (empName ? `${u.id} — ${empName}` : u.id));
+        const safeId = String(u.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         return `<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-blue-300 transition">
-          <button type="button" onclick="fillLoginUser('${u.id}')" class="flex-1 flex items-center gap-2 text-right text-xs font-extrabold text-slate-800 truncate">
+          <button type="button" onclick="fillLoginUser('${safeId}')" class="flex-1 flex items-center gap-2 text-right text-xs font-extrabold text-slate-800 truncate">
             <span class="text-base leading-none shrink-0">${icon}</span>
             <span class="truncate">${label}</span>
           </button>
-          <button type="button" onclick="removeSavedUser('${u.id}')" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0 transition">×</button>
+          <button type="button" onclick="removeSavedUser('${safeId}')" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0 transition">×</button>
         </div>`;
       }).join('');
     }
@@ -2077,7 +2088,48 @@
       document.getElementById('loginWarning').classList.add('hidden');
       document.getElementById('loginPassword').focus();
     }
-    function removeSavedUser(u) { masterDB.savedUsers = masterDB.savedUsers.filter(x => x.id !== u); tripleSave(false); renderSavedUsersList(); }
+    function removeSavedUser(u) {
+      writeDeviceSavedUsers(readDeviceSavedUsers().filter(x => x.id !== String(u)));
+      renderSavedUsersList();
+    }
+
+    const ACTIVE_TAB_SESSION_KEY = 'transport_active_session_v1';
+    function persistActiveTabSession() {
+      if (!currentUser) return;
+      try {
+        sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, JSON.stringify({
+          role: sessionRole,
+          userId: sessionRole === 'employee_admin' || sessionRole === 'employee' ? String(currentUser.id) : null
+        }));
+      } catch { /* Keep the current in-memory session if browser storage is unavailable. */ }
+    }
+    function clearActiveTabSession() {
+      try { sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY); } catch {}
+    }
+    function resumeActiveTabSession() {
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem(ACTIVE_TAB_SESSION_KEY) || 'null'); } catch {}
+      if (!saved || !saved.role) return false;
+      if (saved.role === 'super_admin') {
+        if (!masterDB.adminPassword) { clearActiveTabSession(); return false; }
+        isAdminSession = true; sessionRole = 'super_admin'; sessionUserId = null;
+        currentUser = masterDB.users[0] || { id: '000000000', name: 'موظف افتراضي', active: true, permissions: {} };
+      } else if (saved.role === 'sub_admin') {
+        if (masterDB.subAdminPermissions?.canView === false) { clearActiveTabSession(); return false; }
+        isAdminSession = true; sessionRole = 'sub_admin'; sessionUserId = null;
+        currentUser = masterDB.users[0] || { id: '000000000', name: 'موظف افتراضي', active: true, permissions: {} };
+      } else if (saved.role === 'employee_admin' || saved.role === 'employee') {
+        const emp = masterDB.users.find(u => String(u.id) === String(saved.userId));
+        if (!emp || emp.active === false || (saved.role === 'employee_admin' && emp.permissions?.canView !== true)) { clearActiveTabSession(); return false; }
+        currentUser = emp;
+        isAdminSession = saved.role === 'employee_admin';
+        sessionRole = saved.role;
+        sessionUserId = saved.role === 'employee_admin' ? emp.id : null;
+      } else { clearActiveTabSession(); return false; }
+      enterApp();
+      if (isAdminSession) renderAdminPanel();
+      return true;
+    }
 
     async function handleLogin(e) {
       e.preventDefault();
@@ -2121,6 +2173,7 @@
         } else currentUser = masterDB.users[0];
         appendAuditLog('LOGIN', 'دخول المدير العام', 'ناجح', 'المدير العام');
         tripleSave(false);
+        persistActiveTabSession();
         enterApp(); renderAdminPanel(); return;
       }
 
@@ -2145,6 +2198,7 @@
         } else currentUser = masterDB.users[0];
         appendAuditLog('LOGIN', 'دخول أدمن الإدارة', 'ناجح', 'أدمن الإدارة');
         tripleSave(false);
+        persistActiveTabSession();
         enterApp(); renderAdminPanel(); return;
       }
 
@@ -2164,6 +2218,7 @@
       sessionUserId = hasAdminPanelAccess ? emp.id : null;
       appendAuditLog('LOGIN', hasAdminPanelAccess ? 'دخول مستخدم بصلاحيات إدارية' : 'دخول موظف', 'ناجح', `${emp.id} - ${emp.name || ''}`);
       tripleSave(false);
+      persistActiveTabSession();
       enterApp();
       if (isAdminSession) renderAdminPanel();
       if (generatedFirstTimeCode) showRecoveryCodeAlert(generatedFirstTimeCode);
@@ -2183,10 +2238,11 @@
       document.getElementById('btnHeaderLoadCloud')?.classList.remove('hidden');
       const reportControls = document.getElementById('dailyAttendanceReportControls');
       if (reportControls) reportControls.classList.toggle('hidden', !canUseDailyAttendanceReportControls());
-      const reportDate = document.getElementById('dailyAttendanceReportDate'); if (reportDate) reportDate.value = getLocalDateISO();
+      initializeDailyReportControls();
       loadEmployeeIntoUI(currentUser);
     }
     async function logout() {
+      clearActiveTabSession();
       appendAuditLog('LOGIN', 'تسجيل خروج', 'ناجح', getActorLabel());
       await tripleSave(false);
       currentUser = null; isAdminSession = false; sessionRole = 'employee'; sessionUserId = null;
@@ -2214,6 +2270,7 @@
     }
 
     function syncSubAdminControlsUI() {
+      const escapeTargetText = value => String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
       const titleEl = document.getElementById('adminPanelTitle');
       if (titleEl) {
         titleEl.textContent = isSuperAdmin()
@@ -2230,14 +2287,23 @@
       if (subPassInp) subPassInp.value = masterDB.subAdminPassword || masterDB.adminPassword || '';
 
       const targets = getSelectedPermissionTargets();
+      const targetHost = document.getElementById('permissionTargetsDisplay');
+      if (targetHost) {
+        const names = targets.map(t => t.type === 'sub' ? 'أدمن الإدارة' : `${escapeTargetText(t.user.name || 'موظف بدون اسم')} (${escapeTargetText(t.user.id)})`);
+        let targetMarkup = '<span class="font-bold">الحسابات المستهدفة:</span> ';
+        if (!names.length) targetMarkup += '<span class="text-rose-700 font-bold">لم يتم تحديد أي حساب — لن تُطبّق أي صلاحية</span>';
+        else if (names.length === 1) targetMarkup += `<span class="font-extrabold text-indigo-800">${names[0]}</span>`;
+        else targetMarkup += `<details class="inline-block align-middle"><summary class="cursor-pointer font-extrabold text-indigo-800">${names.length} حسابات محددة — اضغط لعرض الأسماء</summary><ul class="mt-2 pr-5 list-disc space-y-1">${names.map(n => `<li>${n}</li>`).join('')}</ul></details>`;
+        targetHost.innerHTML = targetMarkup;
+      }
       document.querySelectorAll('#subAdminPermsCheckboxes input[data-perm]').forEach(cb => {
         const perm = cb.getAttribute('data-perm');
-        if (targets.length) cb.checked = targets.every(t => {
+        cb.disabled = !targets.length || !isSuperAdmin();
+        cb.checked = targets.length > 0 && targets.every(t => {
           if (t.type === 'sub') return Boolean(masterDB.subAdminPermissions?.[perm]);
           if (Object.prototype.hasOwnProperty.call(t.user.permissions || {}, perm)) return Boolean(t.user.permissions[perm]);
           return (perm === 'canEdit' || perm === 'canDelete') ? t.user[perm] !== false : false;
         });
-        else cb.checked = Boolean(masterDB.subAdminPermissions?.[perm]);
       });
     }
 
@@ -2251,8 +2317,9 @@
       if (!isSuperAdmin()) { showToast('تعديل الصلاحيات متاح للمدير العام فقط', 'error'); return; }
       const targets = getSelectedPermissionTargets();
       if (!targets.length) {
-        masterDB.subAdminPermissions = { ...DEFAULT_SUB_ADMIN_PERMS, ...(masterDB.subAdminPermissions || {}), [perm]: checked };
-        appendAuditLog('ACTIVITY', 'تحديث صلاحية أدمن الإدارة', 'نجاح', `${perm}=${checked}`);
+        showToast('حدد أدمن الإدارة أو موظفاً من الجدول أولاً؛ لم تُغيّر أي صلاحية.', 'warning');
+        syncSubAdminControlsUI();
+        return;
       } else {
         targets.forEach(target => {
           if (target.type === 'sub') {
@@ -2880,13 +2947,17 @@
     }
 
     function applyPermissionsToUI() {
-      const attendanceTimeField = document.getElementById('recTime');
-      const lateThresholdField = document.getElementById('recLateThreshold');
       const reportDate = document.getElementById('recDate')?.value || getLocalDateISO();
       const hasRecord = Boolean(currentUser && getEmployeeRecords(currentUser.id).some(r => r.date === reportDate));
-      const canTime = Boolean(currentUser && (!hasRecord || canEditAttendanceRecordFor(currentUser.id, reportDate, true)));
+      const canEditRecord = Boolean(currentUser && (hasRecord ? canEditAttendanceRecordFor(currentUser.id, reportDate, true) : canCurrentUserEdit()));
       const canLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
-      if (attendanceTimeField) attendanceTimeField.readOnly = !canTime;
+      ['recTime','recFrom','recTo','recGoAmount','recReturnAmount','recWorkPlace','recNotes','recStatus'].forEach(id => {
+        const field = document.getElementById(id);
+        if (!field) return;
+        if (field.tagName === 'SELECT') field.disabled = !canEditRecord;
+        else field.readOnly = !canEditRecord;
+      });
+      const lateThresholdField = document.getElementById('recLateThreshold');
       if (lateThresholdField) lateThresholdField.readOnly = !canLate;
       applyGoalVisibilityToCurrentUser();
     }
@@ -3072,8 +3143,9 @@
       ['recTime', 'recLateThreshold', 'recFrom', 'recTo', 'recWorkPlace', 'recGoAmount', 'recReturnAmount', 'recTotalAmount', 'recNotes'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; });
       lastAttendanceFormStatus = status;
     }
-    function saveAttendanceRecord(e) {
+    async function saveAttendanceRecord(e) {
       e.preventDefault(); if (!currentUser) return;
+      if (!cloudReady || !cloudConnected) { showToast('لا يمكن حفظ السجل دون اتصال فعلي بقاعدة البيانات السحابية.', 'error'); return; }
       const date = document.getElementById('recDate').value; if (!date) return;
       const existingRecord = getEmployeeRecords(currentUser.id).some(r => r.date === date);
       if (existingRecord && !canEditAttendanceRecordFor(currentUser.id, date, true)) { showToast('لا تملك صلاحية تعديل هذا السجل؛ وقد تحتاج السجلات القديمة إلى تفويض خاص.', 'error'); return; }
@@ -3093,13 +3165,25 @@
       const rec = { date, day: document.getElementById('recDay').value, status, time: status === 'حضور' ? time : '', lateThreshold: status === 'حضور' ? lateThreshold : '', fromPlace, toPlace, goAmount, returnAmount, totalAmount: goAmount + returnAmount, workPlace, notes: document.getElementById('recNotes').value.trim() };
       const records = [...getEmployeeRecords(currentUser.id)];
       const idx = records.findIndex(r => r.date === date);
-      if (idx >= 0) { records[idx] = rec; appendAuditLog('ACTIVITY', 'تعديل سجل حضور', 'نجاح', `${currentUser.id} - ${date}`); showToast('تم تحديث السجل', 'success'); }
-      else { records.push(rec); appendAuditLog('ACTIVITY', 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`); showToast('تمت إضافة السجل', 'success'); }
+      const previousRecords = [...getEmployeeRecords(currentUser.id)];
+      if (idx >= 0) { records[idx] = rec; }
+      else { records.push(rec); }
       saveEmployeeRecords(currentUser.id, records);
+      const saved = await cloudSaveQueue;
+      if (!saved) {
+        saveEmployeeRecords(currentUser.id, previousRecords);
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); applyPermissionsToUI();
+        showToast('لم يتم تثبيت التعديل؛ فشل الحفظ السحابي. أعد الاتصال وحاول مجدداً.', 'error');
+        return;
+      }
+      appendAuditLog('ACTIVITY', idx >= 0 ? 'تعديل سجل حضور' : 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
+      appendAuditLog('ACTIVITY', idx >= 0 ? 'تعديل سجل حضور' : 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
+      const auditSaved = await tripleSave(false);
+      showToast(auditSaved ? (idx >= 0 ? 'تم تحديث السجل وحفظه سحابياً' : 'تمت إضافة السجل وحفظه سحابياً') : 'تم حفظ السجل، لكن تعذرت مزامنة سجل الحركة.', auditSaved ? 'success' : 'warning');
       selectedMonthKey = date.slice(0, 7);
       populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
       document.getElementById('recStatus').value = 'حضور';
-      initDefaultDate(); clearAttendanceDetailsForNonPresent(); scrollToAttendanceEntry();
+      initDefaultDate(); clearAttendanceDetailsForNonPresent(); scrollToAttendanceEntry(); applyPermissionsToUI();
     }
     function editRecordIntoForm(date) {
       if (!currentUser) return;
@@ -3325,14 +3409,6 @@
       await saveExcelWorkbookAs(wb, `كشف_مواصلات_الموظفين_المحددين_${getLocalDateISO()}.xlsx`, `تصدير ${selected.length} موظف`);
     }
 
-    function renderDailyAttendanceReportPreview(rows, date, filter) {
-      const host = document.getElementById('dailyAttendanceReportPreview');
-      if (!host) return;
-      const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-      host.innerHTML = `<div class="win-window overflow-hidden mt-2"><div class="win-titlebar py-1"><span class="text-xs font-bold">معاينة تقرير الحضور — ${esc(date)} (${filter === 'present' ? 'الحاضرون فقط' : 'جميع الموظفين'})</span><span class="text-[10px] font-bold">عدد السجلات: ${rows.length}</span></div><div class="overflow-x-auto"><table class="w-full text-[11px] text-center"><thead class="bg-slate-100"><tr><th class="p-1">م</th><th class="p-1">رقم الهوية</th><th class="p-1">اسم الموظف</th><th class="p-1">المسمى الوظيفي</th><th class="p-1">مكان العمل</th><th class="p-1">الحالة</th><th class="p-1">ساعة الحضور</th><th class="p-1">الملاحظات</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="border-t border-slate-200"><td class="p-1">${i+1}</td><td class="p-1">${esc(r.id)}</td><td class="p-1 font-bold">${esc(r.name)}</td><td class="p-1">${esc(r.jobTitle)}</td><td class="p-1">${esc(r.ministry)}</td><td class="p-1">${esc(r.status)}</td><td class="p-1">${esc(r.time)}</td><td class="p-1">${esc(r.notes)}</td></tr>`).join('')}</tbody></table></div></div>`;
-      host.classList.remove('hidden');
-    }
-
     async function exportDailyAttendanceReport() {
       if (!cloudReady || !cloudConnected) { showToast('لا يمكن إصدار تقرير دقيق دون اتصال بقاعدة البيانات السحابية.', 'error'); return; }
       if (typeof ExcelJS === 'undefined') { showToast('مكتبة Excel غير متاحة حالياً', 'error'); return; }
@@ -3367,7 +3443,6 @@
           present: status === 'حضور'
         };
       }).filter(row => filter !== 'present' || row.present);
-      renderDailyAttendanceReportPreview(rows, date, filter);
 
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('الحضور اليومي', { views: [{ rightToLeft: true, showGridLines: true, state: 'frozen', ySplit: 4 }] });
@@ -3439,14 +3514,6 @@
       const reportFilter = document.getElementById('dailyAttendanceReportFilter');
       if (reportDate) reportDate.value = getLocalDateISO();
       if (reportFilter) reportFilter.value = 'all';
-      const today = getLocalDateISO();
-      const todayRows = employees.map(emp => {
-        const recs = getEmployeeRecords(emp.id).filter(rec => rec.date === today);
-        const rec = recs.length ? recs[recs.length - 1] : null;
-        const status = rec ? normalizeStatus(rec.status) : 'لم يسجل';
-        return { id: emp.id || '', name: emp.name || '', jobTitle: emp.jobTitle || '', ministry: emp.ministry || '', status, time: rec ? normalizeHHMM(rec.time || '') : '', notes: rec ? (rec.notes || '') : '', present: status === 'حضور' };
-      });
-      renderDailyAttendanceReportPreview(todayRows, today, 'all');
     }
 
     function normalizeExcelHeader(value) { return String(value ?? '').trim().toLowerCase().replace(/[\s\u0640:：()（）\[\]【】_-]+/g, ''); }
