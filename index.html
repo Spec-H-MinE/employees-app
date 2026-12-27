@@ -557,7 +557,7 @@
                 </div>
               </div>
               <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-                <input type="checkbox" id="rememberUserCheck" checked class="w-4 h-4 accent-blue-600 rounded" />
+                <input type="checkbox" id="rememberUserCheck" class="w-4 h-4 accent-blue-600 rounded" />
                 <span>حفظ اسم المستخدم والهوية في قائمة الدخول السريع</span>
               </label>
               <button type="submit" id="btnLoginSubmit" class="w-full rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-extrabold text-sm py-2.5 shadow-sm transition">دخول إلى النظام</button>
@@ -568,7 +568,7 @@
 
         <div class="p-8 bg-slate-50/70 flex flex-col justify-between gap-6">
           <div>
-            <h3 class="text-sm font-extrabold text-slate-900 mb-3">المستخدمون المحفوظون للدخول السريع</h3>
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">الدخول السريع</h3>
             <div id="savedUsersList" class="space-y-2.5 max-h-64 overflow-y-auto pr-0.5"></div>
           </div>
 
@@ -2060,6 +2060,17 @@
       writeDeviceSavedUsers(users.slice(0, 50));
       renderSavedUsersList();
     }
+    function updateSavedUserNameIfPresent(id, name = '') {
+      const users = readDeviceSavedUsers();
+      const existing = users.find(x => x.id === String(id));
+      if (!existing) return;
+      existing.name = name || existing.name || '';
+      writeDeviceSavedUsers(users);
+      renderSavedUsersList();
+    }
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
     function renderSavedUsersList() {
       const container = document.getElementById('savedUsersList');
       if (!container) return;
@@ -2072,13 +2083,14 @@
         const empName = (emp && emp.name) || u.name || '';
         const icon = isSuper ? '👑' : (isSub ? '🛡️' : '🆔');
         const label = isSuper ? 'ادمين (المدير العام)' : (isSub ? 'ادارة (أدمن الإدارة)' : (empName ? `${u.id} — ${empName}` : u.id));
-        const safeId = String(u.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeId = encodeURIComponent(String(u.id));
+        const safeLabel = escapeHTML(label);
         return `<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-blue-300 transition">
-          <button type="button" onclick="fillLoginUser('${safeId}')" class="flex-1 flex items-center gap-2 text-right text-xs font-extrabold text-slate-800 truncate">
+          <button type="button" onclick="fillLoginUser(decodeURIComponent('${safeId}'))" class="flex-1 flex items-center gap-2 text-right text-xs font-extrabold text-slate-800 truncate">
             <span class="text-base leading-none shrink-0">${icon}</span>
-            <span class="truncate">${label}</span>
+            <span class="truncate">${safeLabel}</span>
           </button>
-          <button type="button" onclick="removeSavedUser('${safeId}')" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0 transition">×</button>
+          <button type="button" onclick="removeSavedUser(decodeURIComponent('${safeId}'))" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0 transition">×</button>
         </div>`;
       }).join('');
     }
@@ -2599,7 +2611,7 @@
             if (masterDB.photos[origId]) { masterDB.photos[id] = masterDB.photos[origId]; delete masterDB.photos[origId]; }
           }
           masterDB.users[idx] = { ...masterDB.users[idx], id, jobNumber, name, jobTitle, ministry, password, recoveryCode: masterDB.users[idx].recoveryCode || generateRecoveryCode() };
-          upsertSavedUserEntry(id, name);
+          updateSavedUserNameIfPresent(id, name);
           appendAuditLog('ACTIVITY', 'تعديل موظف', 'نجاح', `${id} - ${name}`);
           if (currentUser && currentUser.id === origId) { currentUser = masterDB.users[idx]; loadEmployeeIntoUI(currentUser); }
         }
@@ -2607,7 +2619,6 @@
         if (masterDB.users.some(u => u.id === id)) { showToast('موجود بالفعل', 'warning'); return; }
         const newCode = generateRecoveryCode();
         masterDB.users.push({ id, jobNumber, name, jobTitle, ministry, password, active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: newCode });
-        upsertSavedUserEntry(id, name);
         appendAuditLog('ACTIVITY', 'إضافة موظف', 'نجاح', `${id} - ${name}`);
         showRecoveryCodeAlert(newCode);
       }
@@ -2836,10 +2847,10 @@
         if (idx >= 0) {
           const cur = masterDB.users[idx];
           masterDB.users[idx] = { ...cur, jobNumber: useJobNum && item.jobNumber ? item.jobNumber : (cur.jobNumber || ''), name: useName && item.name ? item.name : cur.name, jobTitle: useTitle && item.jobTitle ? item.jobTitle : cur.jobTitle, ministry: useMin && item.ministry ? item.ministry : cur.ministry, password: usePass && item.password ? item.password : cur.password, recoveryCode: cur.recoveryCode || generateRecoveryCode() };
-          upsertSavedUserEntry(item.id, masterDB.users[idx].name); updated++;
+          updateSavedUserNameIfPresent(item.id, masterDB.users[idx].name); updated++;
         } else {
           masterDB.users.push({ id: item.id, jobNumber: useJobNum ? item.jobNumber : '', name: useName ? item.name : '', jobTitle: useTitle ? item.jobTitle : '', ministry: useMin ? item.ministry : '', password: usePass ? item.password : '', active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: generateRecoveryCode() });
-          upsertSavedUserEntry(item.id, useName ? item.name : ''); added++;
+          added++;
         }
       });
       appendAuditLog('ACTIVITY', 'استيراد موظفين Excel', 'نجاح', `جديد: ${added}، تحديث: ${updated}`);
@@ -3020,11 +3031,11 @@
       };
       const idx = masterDB.users.findIndex(u => String(u.id) === String(currentUser.id));
       masterDB.users[idx] = updated; currentUser = updated;
-      upsertSavedUserEntry(updated.id, updated.name);
+      updateSavedUserNameIfPresent(updated.id, updated.name);
       appendAuditLog('ACTIVITY', 'تعديل الموظف لبياناته الوظيفية', 'تم الحفظ', updated.id);
       const ok = await tripleSave(false);
       if (ok === false) {
-        masterDB.users[idx] = old; currentUser = old; upsertSavedUserEntry(old.id, old.name);
+        masterDB.users[idx] = old; currentUser = old; updateSavedUserNameIfPresent(old.id, old.name);
         document.getElementById('empNameInput').value = old.name || '';
         document.getElementById('empJobNumberInput').value = old.jobNumber || '';
         document.getElementById('empJobTitleInput').value = old.jobTitle || '';
@@ -3151,7 +3162,7 @@
       e.preventDefault(); if (!currentUser) return;
       if (!cloudReady || !cloudConnected) { showToast('لا يمكن حفظ السجل دون اتصال فعلي بقاعدة البيانات السحابية.', 'error'); return; }
       const date = document.getElementById('recDate').value; if (!date) return;
-      const existingRecord = getEmployeeRecords(currentUser.id).some(r => r.date === date);
+      const existingRecord = getEmployeeRecords(currentUser.id).find(r => r.date === date) || null;
       if (existingRecord && !canEditAttendanceRecordFor(currentUser.id, date, true)) { showToast('لا تملك صلاحية تعديل هذا السجل؛ وقد تحتاج السجلات القديمة إلى تفويض خاص.', 'error'); return; }
       if (!existingRecord && !canCurrentUserEdit()) { showToast('لا تملك صلاحية حفظ سجل جديد', 'error'); return; }
       const status = normalizeStatus(document.getElementById('recStatus').value);
@@ -3160,7 +3171,7 @@
       const workPlace = document.getElementById('recWorkPlace').value.trim();
       const canEditTime = isSuperAdmin() || (isSubAdmin() ? getSubAdminPerm('canEditAttendanceTime') : hasUserPermission(currentUser, 'canEditAttendanceTime'));
       const canEditLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
-      const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : '');
+      const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (status === 'حضور' ? (existingRecord ? normalizeHHMM(existingRecord.time || '') : normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })())) : '');
       const lateThreshold = canEditLate ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00') : normalizeHHMM(masterDB.lateThreshold || '09:00');
       if (canEditLate) masterDB.lateThreshold = lateThreshold;
       const goAmount = parseFloat(document.getElementById('recGoAmount').value) || 0;
