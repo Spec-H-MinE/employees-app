@@ -648,6 +648,7 @@
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canViewLogs" onchange="toggleSubAdminPerm('canViewLogs', this.checked)" /><span>سجل الحركة والدخول</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManageEmployeePerms" onchange="toggleSubAdminPerm('canManageEmployeePerms', this.checked)" /><span>منح صلاحيات الموظفين</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canManagePasswordRequests" onchange="toggleSubAdminPerm('canManagePasswordRequests', this.checked)" /><span>إدارة طلبات كلمة المرور</span></label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canViewOwnRecords" onchange="toggleSubAdminPerm('canViewOwnRecords', this.checked)" /><span>عرض السجلات الشخصية</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditAttendanceTime" onchange="toggleSubAdminPerm('canEditAttendanceTime', this.checked)" /><span>تعديل ساعة الحضور</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditLateThreshold" onchange="toggleSubAdminPerm('canEditLateThreshold', this.checked)" /><span>ساعة التأخير</span></label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" data-perm="canEditAttendanceRecord" onchange="toggleSubAdminPerm('canEditAttendanceRecord', this.checked)" /><span>تعديل بيانات سجل الحضور كاملة</span></label>
@@ -1044,6 +1045,7 @@
       canEditOtherProfiles: false,
       canManageEmployeePerms: false,
       canManagePasswordRequests: false,
+      canViewOwnRecords: true,
       canView: true
     };
 
@@ -1096,7 +1098,6 @@
       }
       const perms = masterDB.subAdminPermissions || {};
       if (key === 'canView') return perms.canView !== false;
-      if (!perms.canManageEmployeePerms) return false;
       return Boolean(perms[key]);
     }
     function canManageEmployeePermissions() {
@@ -1116,7 +1117,17 @@
       const own = !isAdminSession ? String(userId) === String(currentUser.id) : (sessionRole === 'employee_admin' && String(userId) === String(sessionUserId));
       if (!own && !(isSubAdmin() && getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canEditAttendanceRecord'))) return false;
       if (isExisting && date < getLocalDateISO()) {
-        return isSubAdmin() ? getSubAdminPerm('canEditOldRecords') : hasUserPermission(currentUser, 'canEditOldRecords');
+        // A record entered by this employee is not a legacy record merely because
+        // the calendar day changed (for example, a record entered before midnight).
+        // Use the successful creation audit entry to distinguish it from old records.
+        const ownCreationEntry = own && Array.isArray(masterDB.auditLogs) && masterDB.auditLogs.some(log =>
+          log && log.action === 'إضافة سجل حضور' &&
+          String(log.details || '') === `${userId} - ${date}` &&
+          String(log.actor || '').includes(String(currentUser.id))
+        );
+        if (ownCreationEntry) return canCurrentUserEdit();
+        const canEditOld = isSubAdmin() ? getSubAdminPerm('canEditOldRecords') : hasUserPermission(currentUser, 'canEditOldRecords');
+        return own ? (canCurrentUserEdit() && canEditOld) : canEditOld;
       }
       if (own) return canCurrentUserEdit();
       return isSubAdmin() && getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canEditAttendanceRecord');
@@ -1225,7 +1236,7 @@
 
     function saveLateThresholdSetting() {
       const field = document.getElementById('recLateThreshold');
-      if (!isSuperAdmin() && !(isSubAdmin() && getSubAdminPerm('canEditLateThreshold'))) {
+      if (!isSuperAdmin() && !(isSubAdmin() ? getSubAdminPerm('canEditLateThreshold') : hasUserPermission(currentUser, 'canEditLateThreshold'))) {
         if (field) field.value = normalizeHHMM(masterDB.lateThreshold || '09:00');
         showToast('لا تملك صلاحية تعديل ساعة التأخير', 'error');
         return;
@@ -1288,6 +1299,7 @@
       if (filterField) filterField.value = 'all';
     }
     function handleHeaderPrintClick() {
+      if (currentUser && !isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && !hasUserPermission(currentUser, 'canViewOwnRecords')) { showToast('عرض سجلاتك الشخصية غير متاح حالياً', 'error'); return; }
       const printingOther = isSubAdmin() && (sessionRole === 'sub_admin' || String(currentUser?.id) !== String(sessionUserId));
       if (printingOther && !getSubAdminPerm('canPrintOtherReports')) { showToast('طباعة تقارير الآخرين تحتاج صلاحية مستقلة', 'error'); return; }
       window.print();
@@ -1900,6 +1912,7 @@
 
     function previewRecordModal(date) {
       if (!currentUser) return;
+      if (!isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && !hasUserPermission(currentUser, 'canViewOwnRecords')) { showToast('عرض سجلاتك الشخصية غير متاح حالياً', 'error'); return; }
       const rec = getEmployeeRecords(currentUser.id).find(r => r.date === date);
       if (!rec) return;
       const st = normalizeStatus(rec.status);
@@ -1925,6 +1938,7 @@
     }
 
     function printSingleDayPreview() {
+      if (currentUser && !isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && !hasUserPermission(currentUser, 'canViewOwnRecords')) { showToast('عرض سجلاتك الشخصية غير متاح حالياً', 'error'); return; }
       const printingOther = isSubAdmin() && (sessionRole === 'sub_admin' || String(currentUser?.id) !== String(sessionUserId));
       if (printingOther && !getSubAdminPerm('canPrintOtherReports')) { showToast('طباعة تقارير الآخرين تحتاج صلاحية مستقلة', 'error'); return; }
       document.body.classList.add('print-single-day');
@@ -1971,7 +1985,7 @@
           canEdit: u.canEdit !== false,
           canDelete: u.canDelete !== false,
           goalVisible: u.goalVisible !== false,
-          permissions: (u.permissions && typeof u.permissions === 'object') ? { ...u.permissions } : {},
+          permissions: { canViewOwnRecords: true, canExportExcel: true, canEditAttendanceTime: false, canEditLateThreshold: false, canEditOldRecords: false, ...((u.permissions && typeof u.permissions === 'object') ? u.permissions : {}) },
           recoveryCode: u.recoveryCode || ''
         }));
       }
@@ -2055,40 +2069,29 @@
     function upsertSavedUserEntry(id, name = '') {
       const users = readDeviceSavedUsers();
       const existing = users.find(x => x.id === String(id));
-      if (existing) { if (name) existing.name = name; }
-      else users.unshift({ id: String(id), name: name || '' });
+      if (existing) { if (name) existing.name = name; existing.source = 'login'; existing.savedAt = Date.now(); }
+      else users.unshift({ id: String(id), name: name || '', source: 'login' });
       writeDeviceSavedUsers(users.slice(0, 50));
       renderSavedUsersList();
-    }
-    function updateSavedUserNameIfPresent(id, name = '') {
-      const users = readDeviceSavedUsers();
-      const existing = users.find(x => x.id === String(id));
-      if (!existing) return;
-      existing.name = name || existing.name || '';
-      writeDeviceSavedUsers(users);
-      renderSavedUsersList();
-    }
-    function escapeHTML(value) {
-      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     }
     function renderSavedUsersList() {
       const container = document.getElementById('savedUsersList');
       if (!container) return;
-      const savedUsers = readDeviceSavedUsers();
+      const savedUsers = readDeviceSavedUsers().filter(u => u.source === 'login');
       if (!savedUsers.length) { container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-white rounded-xl border border-dashed border-slate-300">لا يوجد مستخدمون سجلوا الدخول من هذا الجهاز بعد</div>`; return; }
+      const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
       container.innerHTML = savedUsers.map(u => {
         const isSuper = (u.id === 'ادمين' || u.id === 'admin');
         const isSub = (u.id === 'ادارة' || u.id === 'ادمن_ادارة' || u.id === 'sub_admin');
         const emp = masterDB.users.find(x => String(x.id) === String(u.id));
         const empName = (emp && emp.name) || u.name || '';
         const icon = isSuper ? '👑' : (isSub ? '🛡️' : '🆔');
-        const label = isSuper ? 'ادمين (المدير العام)' : (isSub ? 'ادارة (أدمن الإدارة)' : (empName ? `${u.id} — ${empName}` : u.id));
+        const label = isSuper ? 'ادمين (المدير العام)' : (isSub ? 'ادارة (أدمن الإدارة)' : (empName ? `${escapeHtml(u.id)} — ${escapeHtml(empName)}` : escapeHtml(u.id)));
         const safeId = encodeURIComponent(String(u.id));
-        const safeLabel = escapeHTML(label);
         return `<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm hover:border-blue-300 transition">
           <button type="button" onclick="fillLoginUser(decodeURIComponent('${safeId}'))" class="flex-1 flex items-center gap-2 text-right text-xs font-extrabold text-slate-800 truncate">
             <span class="text-base leading-none shrink-0">${icon}</span>
-            <span class="truncate">${safeLabel}</span>
+            <span class="truncate">${label}</span>
           </button>
           <button type="button" onclick="removeSavedUser(decodeURIComponent('${safeId}'))" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0 transition">×</button>
         </div>`;
@@ -2611,14 +2614,13 @@
             if (masterDB.photos[origId]) { masterDB.photos[id] = masterDB.photos[origId]; delete masterDB.photos[origId]; }
           }
           masterDB.users[idx] = { ...masterDB.users[idx], id, jobNumber, name, jobTitle, ministry, password, recoveryCode: masterDB.users[idx].recoveryCode || generateRecoveryCode() };
-          updateSavedUserNameIfPresent(id, name);
           appendAuditLog('ACTIVITY', 'تعديل موظف', 'نجاح', `${id} - ${name}`);
           if (currentUser && currentUser.id === origId) { currentUser = masterDB.users[idx]; loadEmployeeIntoUI(currentUser); }
         }
       } else {
         if (masterDB.users.some(u => u.id === id)) { showToast('موجود بالفعل', 'warning'); return; }
         const newCode = generateRecoveryCode();
-        masterDB.users.push({ id, jobNumber, name, jobTitle, ministry, password, active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: newCode });
+        masterDB.users.push({ id, jobNumber, name, jobTitle, ministry, password, active: true, canEdit: true, canDelete: true, goalVisible: true, permissions: { canViewOwnRecords: true, canExportExcel: true, canEditAttendanceTime: false, canEditLateThreshold: false, canEditOldRecords: false }, recoveryCode: newCode });
         appendAuditLog('ACTIVITY', 'إضافة موظف', 'نجاح', `${id} - ${name}`);
         showRecoveryCodeAlert(newCode);
       }
@@ -2847,10 +2849,10 @@
         if (idx >= 0) {
           const cur = masterDB.users[idx];
           masterDB.users[idx] = { ...cur, jobNumber: useJobNum && item.jobNumber ? item.jobNumber : (cur.jobNumber || ''), name: useName && item.name ? item.name : cur.name, jobTitle: useTitle && item.jobTitle ? item.jobTitle : cur.jobTitle, ministry: useMin && item.ministry ? item.ministry : cur.ministry, password: usePass && item.password ? item.password : cur.password, recoveryCode: cur.recoveryCode || generateRecoveryCode() };
-          updateSavedUserNameIfPresent(item.id, masterDB.users[idx].name); updated++;
+
         } else {
-          masterDB.users.push({ id: item.id, jobNumber: useJobNum ? item.jobNumber : '', name: useName ? item.name : '', jobTitle: useTitle ? item.jobTitle : '', ministry: useMin ? item.ministry : '', password: usePass ? item.password : '', active: true, canEdit: true, canDelete: true, goalVisible: true, recoveryCode: generateRecoveryCode() });
-          added++;
+          masterDB.users.push({ id: item.id, jobNumber: useJobNum ? item.jobNumber : '', name: useName ? item.name : '', jobTitle: useTitle ? item.jobTitle : '', ministry: useMin ? item.ministry : '', password: usePass ? item.password : '', active: true, canEdit: true, canDelete: true, goalVisible: true, permissions: { canViewOwnRecords: true, canExportExcel: true, canEditAttendanceTime: false, canEditLateThreshold: false, canEditOldRecords: false }, recoveryCode: generateRecoveryCode() });
+
         }
       });
       appendAuditLog('ACTIVITY', 'استيراد موظفين Excel', 'نجاح', `جديد: ${added}، تحديث: ${updated}`);
@@ -2963,7 +2965,7 @@
       const hasRecord = Boolean(currentUser && getEmployeeRecords(currentUser.id).some(r => r.date === reportDate));
       const canEditRecord = Boolean(currentUser && (hasRecord ? canEditAttendanceRecordFor(currentUser.id, reportDate, true) : canCurrentUserEdit()));
       const canAttendanceTime = isSuperAdmin() || (isSubAdmin() ? getSubAdminPerm('canEditAttendanceTime') : hasUserPermission(currentUser, 'canEditAttendanceTime'));
-      const canLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
+      const canLate = isSuperAdmin() || (isSubAdmin() ? getSubAdminPerm('canEditLateThreshold') : hasUserPermission(currentUser, 'canEditLateThreshold'));
       ['recTime','recFrom','recTo','recGoAmount','recReturnAmount','recWorkPlace','recNotes','recStatus'].forEach(id => {
         const field = document.getElementById(id);
         if (!field) return;
@@ -3031,11 +3033,10 @@
       };
       const idx = masterDB.users.findIndex(u => String(u.id) === String(currentUser.id));
       masterDB.users[idx] = updated; currentUser = updated;
-      updateSavedUserNameIfPresent(updated.id, updated.name);
       appendAuditLog('ACTIVITY', 'تعديل الموظف لبياناته الوظيفية', 'تم الحفظ', updated.id);
       const ok = await tripleSave(false);
       if (ok === false) {
-        masterDB.users[idx] = old; currentUser = old; updateSavedUserNameIfPresent(old.id, old.name);
+
         document.getElementById('empNameInput').value = old.name || '';
         document.getElementById('empJobNumberInput').value = old.jobNumber || '';
         document.getElementById('empJobTitleInput').value = old.jobTitle || '';
@@ -3106,7 +3107,7 @@
     }
 
     function getEmployeeRecords(empId) { return Array.isArray(masterDB.records[empId]) ? masterDB.records[empId] : []; }
-    function saveEmployeeRecords(empId, records) { records.sort((a, b) => (a.date || '').localeCompare(b.date || '')); masterDB.records[empId] = records; tripleSave(false); }
+    function saveEmployeeRecords(empId, records) { records.sort((a, b) => (a.date || '').localeCompare(b.date || '')); masterDB.records[empId] = records; return tripleSave(false); }
     function prefillFormFromLastRecord() {
       if (!currentUser) return;
       const recs = getEmployeeRecords(currentUser.id);
@@ -3162,7 +3163,7 @@
       e.preventDefault(); if (!currentUser) return;
       if (!cloudReady || !cloudConnected) { showToast('لا يمكن حفظ السجل دون اتصال فعلي بقاعدة البيانات السحابية.', 'error'); return; }
       const date = document.getElementById('recDate').value; if (!date) return;
-      const existingRecord = getEmployeeRecords(currentUser.id).find(r => r.date === date) || null;
+      const existingRecord = getEmployeeRecords(currentUser.id).some(r => r.date === date);
       if (existingRecord && !canEditAttendanceRecordFor(currentUser.id, date, true)) { showToast('لا تملك صلاحية تعديل هذا السجل؛ وقد تحتاج السجلات القديمة إلى تفويض خاص.', 'error'); return; }
       if (!existingRecord && !canCurrentUserEdit()) { showToast('لا تملك صلاحية حفظ سجل جديد', 'error'); return; }
       const status = normalizeStatus(document.getElementById('recStatus').value);
@@ -3170,8 +3171,9 @@
       const toPlace = document.getElementById('recTo').value.trim();
       const workPlace = document.getElementById('recWorkPlace').value.trim();
       const canEditTime = isSuperAdmin() || (isSubAdmin() ? getSubAdminPerm('canEditAttendanceTime') : hasUserPermission(currentUser, 'canEditAttendanceTime'));
-      const canEditLate = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canEditLateThreshold'));
-      const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (status === 'حضور' ? (existingRecord ? normalizeHHMM(existingRecord.time || '') : normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })())) : '');
+      const canEditLate = isSuperAdmin() || (isSubAdmin() ? getSubAdminPerm('canEditLateThreshold') : hasUserPermission(currentUser, 'canEditLateThreshold'));
+      const previousRecord = existingRecord ? getEmployeeRecords(currentUser.id).find(r => r.date === date) : null;
+      const time = canEditTime ? normalizeHHMM(document.getElementById('recTime').value || '') : (previousRecord ? normalizeHHMM(previousRecord.time || '') : (status === 'حضور' ? normalizeHHMM((() => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; })()) : ''));
       const lateThreshold = canEditLate ? normalizeHHMM(document.getElementById('recLateThreshold').value || masterDB.lateThreshold || '09:00') : normalizeHHMM(masterDB.lateThreshold || '09:00');
       if (canEditLate) masterDB.lateThreshold = lateThreshold;
       const goAmount = parseFloat(document.getElementById('recGoAmount').value) || 0;
@@ -3192,7 +3194,6 @@
         return;
       }
       appendAuditLog('ACTIVITY', idx >= 0 ? 'تعديل سجل حضور' : 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
-      appendAuditLog('ACTIVITY', idx >= 0 ? 'تعديل سجل حضور' : 'إضافة سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
       const auditSaved = await tripleSave(false);
       showToast(auditSaved ? (idx >= 0 ? 'تم تحديث السجل وحفظه سحابياً' : 'تمت إضافة السجل وحفظه سحابياً') : 'تم حفظ السجل، لكن تعذرت مزامنة سجل الحركة.', auditSaved ? 'success' : 'warning');
       selectedMonthKey = date.slice(0, 7);
@@ -3202,6 +3203,7 @@
     }
     function editRecordIntoForm(date) {
       if (!currentUser) return;
+      if (!isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && !hasUserPermission(currentUser, 'canViewOwnRecords')) { showToast('عرض سجلاتك الشخصية غير متاح حالياً', 'error'); return; }
       const rec = getEmployeeRecords(currentUser.id).find(r => r.date === date); if (!rec) return;
       if (!canEditAttendanceRecordFor(currentUser.id, date, true)) { showToast('لا تملك صلاحية تعديل هذا السجل؛ وقد تحتاج السجلات القديمة إلى تفويض خاص.', 'error'); return; }
       document.getElementById('recDate').value = rec.date; document.getElementById('recDay').value = rec.day;
@@ -3216,23 +3218,43 @@
       lastAttendanceFormStatus = normalizeStatus(rec.status);
       applyPermissionsToUI(); scrollToAttendanceEntry();
     }
+    async function commitOwnRecordDeletion(nextRecords, action, details, successMessage, refreshForm = false) {
+      if (!currentUser) return false;
+      const empId = currentUser.id;
+      const previousRecords = [...getEmployeeRecords(empId)];
+      const previousAuditLogs = [...(masterDB.auditLogs || [])];
+      nextRecords.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      masterDB.records[empId] = nextRecords;
+      appendAuditLog('ACTIVITY', action, 'نجاح', details);
+      const saved = await tripleSave(false);
+      if (!saved) {
+        masterDB.records[empId] = previousRecords;
+        masterDB.auditLogs = previousAuditLogs;
+        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
+        showToast('لم يتم اعتماد الحذف؛ فشل الحفظ السحابي وأُعيدت السجلات كما كانت.', 'error');
+        return false;
+      }
+      populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
+      if (refreshForm) prefillFormFromLastRecord();
+      showToast(successMessage, 'success');
+      return true;
+    }
+
     function deleteRecordReal(date) {
       if (!currentUser) return;
       if (!canCurrentUserDelete()) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
-      openConfirmModal('حذف سجل', `حذف سجل يوم ${date} نهائياً؟`, () => {
-        saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => r.date !== date));
-        appendAuditLog('ACTIVITY', 'حذف سجل حضور', 'نجاح', `${currentUser.id} - ${date}`);
-        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); prefillFormFromLastRecord();
+      openConfirmModal('حذف سجل', `حذف سجل يوم ${date} نهائياً؟`, async () => {
+        const nextRecords = getEmployeeRecords(currentUser.id).filter(r => r.date !== date);
+        await commitOwnRecordDeletion(nextRecords, 'حذف سجل حضور', `${currentUser.id} - ${date}`, 'تم حذف السجل وحفظ الحذف سحابياً', true);
       }, { requireAdminPass: isAdminSession });
     }
     function confirmDeleteSelectedMonth() {
       if (!currentUser) return;
       if (!canCurrentUserDelete()) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
       if (selectedMonthKey === 'ALL') { confirmClearAllRecords(); return; }
-      openConfirmModal('حذف شهر', `حذف جميع سجلات شهر ${formatMonthKeyArabic(selectedMonthKey)}؟`, () => {
-        saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey)));
-        appendAuditLog('ACTIVITY', 'حذف شهر', 'نجاح', `${currentUser.id} - ${selectedMonthKey}`);
-        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); showToast('تم حذف الشهر', 'success');
+      openConfirmModal('حذف شهر', `حذف جميع سجلات شهر ${formatMonthKeyArabic(selectedMonthKey)}؟`, async () => {
+        const nextRecords = getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey));
+        await commitOwnRecordDeletion(nextRecords, 'حذف شهر', `${currentUser.id} - ${selectedMonthKey}`, 'تم حذف الشهر وحفظ الحذف سحابياً');
       }, { requireAdminPass: isAdminSession });
     }
     function confirmClearAllRecords() {
@@ -3240,17 +3262,20 @@
       if (!canCurrentUserDelete()) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
       const isAll = selectedMonthKey === 'ALL';
       const msg = isAll ? 'مسح جميع سجلات الموظف نهائياً؟' : `مسح سجلات شهر ${formatMonthKeyArabic(selectedMonthKey)} فقط؟`;
-      openConfirmModal('مسح السجلات', msg, () => {
-        if (isAll) saveEmployeeRecords(currentUser.id, []);
-        else saveEmployeeRecords(currentUser.id, getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey)));
-        appendAuditLog('ACTIVITY', 'مسح سجلات', 'نجاح', `${currentUser.id} - ${selectedMonthKey}`);
-        populateMonthFilter(); renderAttendanceTable(); recalculateKPIs(); showToast('تم المسح', 'success');
+      openConfirmModal('مسح السجلات', msg, async () => {
+        const nextRecords = isAll ? [] : getEmployeeRecords(currentUser.id).filter(r => !(r.date || '').startsWith(selectedMonthKey));
+        await commitOwnRecordDeletion(nextRecords, 'مسح سجلات', `${currentUser.id} - ${selectedMonthKey}`, 'تم المسح وحفظ الحذف سحابياً');
       }, { requireAdminPass: isAdminSession });
     }
 
     function renderAttendanceTable() {
       const tbody = document.getElementById('attendanceTableBody');
       if (!currentUser) { tbody.innerHTML = ''; return; }
+      if (!isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && !hasUserPermission(currentUser, 'canViewOwnRecords')) {
+        tbody.innerHTML = '<tr><td colspan="13" class="py-6 text-center text-slate-400">عرض سجلاتك الشخصية غير متاح حالياً</td></tr>';
+        ['tableFooterGoSum','tableFooterReturnSum','tableFooterTotalSum'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '0'; });
+        return;
+      }
       const monthRecords = getFilteredRecords(currentUser.id);
       updateStatusFilterCounts(monthRecords);
       const records = monthRecords.filter(r => activeStatusFilters.has(normalizeStatus(r.status)));
@@ -3316,6 +3341,11 @@
       return { target, monthWorkDays, availableDays, presentDays, absentDays, totalLoggedDays, remainingToTarget, totalAmount };
     }
     function recalculateKPIs() {
+      if (currentUser && !isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && !hasUserPermission(currentUser, 'canViewOwnRecords')) {
+        ['kpiMonthWorkDays','kpiAvailableDays','kpiPresentDays','kpiAbsentDays','kpiTotalLoggedDays','kpiRemainingTo16','kpiTotalAmount'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '—'; });
+        const badge = document.getElementById('kpiGoalBadge'); if (badge) badge.textContent = 'غير متاح';
+        return;
+      }
       const s = getCurrentKPIStats();
       document.getElementById('kpiMonthWorkDays').textContent = s.monthWorkDays;
       document.getElementById('kpiAvailableDays').textContent = s.availableDays;
@@ -3406,6 +3436,7 @@
 
     async function exportToExcel() {
       if (!currentUser || typeof ExcelJS === 'undefined') return;
+      if (!isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && !hasUserPermission(currentUser, 'canExportExcel')) { showToast('تصدير سجلاتك الشخصية غير متاح حالياً', 'error'); return; }
       const records = getFilteredRecords(currentUser.id);
       const fileName = `${currentUser.id}_كشف_المواصلات_${selectedMonthKey}.xlsx`;
       const wb = new ExcelJS.Workbook();
@@ -3430,6 +3461,7 @@
 
       const date = document.getElementById('dailyAttendanceReportDate')?.value || getLocalDateISO();
       const filter = document.getElementById('dailyAttendanceReportFilter')?.value || 'all';
+      if (!isSuperAdmin() && (!isAdminSession || sessionRole === 'employee_admin') && (!hasUserPermission(currentUser, 'canViewOwnRecords') || !hasUserPermission(currentUser, 'canExportExcel'))) { showToast('عرض أو تصدير التقرير الشخصي غير متاح حالياً', 'error'); return; }
       const selectedIds = [...selectedAdminEmployeeIds].filter(id => id !== '__sub_admin__');
       if (selectedAdminEmployeeIds.size && !selectedIds.length) { showToast('ألغِ تحديد أدمن الإدارة أو اختر موظفاً واحداً على الأقل للتقرير.', 'warning'); return; }
       const canGlobal = isSuperAdmin() || (isSubAdmin() && getSubAdminPerm('canViewOtherRecords') && getSubAdminPerm('canExportExcel'));
