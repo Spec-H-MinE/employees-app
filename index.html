@@ -491,6 +491,18 @@
     </div>
   </div>
 
+  <div id="recycleBinModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-900/60 p-3 no-print">
+    <div class="win-window win-draggable max-w-5xl w-full max-h-[88vh] overflow-hidden flex flex-col">
+      <div class="win-titlebar"><h3 class="text-xs font-extrabold">سلة المحذوفات — استرجاع البيانات</h3><button type="button" onclick="closeRecycleBinModal()" class="w-6 h-6 rounded bg-rose-600 text-white text-xs font-bold">×</button></div>
+      <div class="p-3 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-900 font-bold">تُحفظ العناصر دون مدة انتهاء. الاسترجاع والحذف النهائي متاحان للمدير العام فقط.</div>
+      <div class="overflow-auto p-3 space-y-4">
+        <section><h4 class="font-extrabold text-xs mb-2">سجلات الحضور والمواصلات المحذوفة</h4><div id="trashRecordsList" class="overflow-auto"></div></section>
+        <section><h4 class="font-extrabold text-xs mb-2">بيانات الموظفين المحذوفة</h4><div id="trashEmployeesList" class="overflow-auto"></div></section>
+      </div>
+      <div class="p-3 bg-slate-100 border-t border-slate-300 flex justify-between items-center"><span id="trashCounts" class="text-[11px] font-bold text-slate-600"></span><button type="button" onclick="closeRecycleBinModal()" class="win-btn bg-slate-700 text-white">إغلاق</button></div>
+    </div>
+  </div>
+
   <!-- شريط العنوان العلوي -->
   <header class="sticky top-0 z-40 bg-slate-900 text-white shadow border-b border-slate-700">
     <div class="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -612,6 +624,7 @@
             <span id="pendingPwReqBadge" class="px-1.5 py-0 rounded-full bg-white text-orange-700 text-[10px] font-extrabold">0</span>
           </button>
           <button type="button" onclick="openAuditLogModal()" class="win-btn bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] py-0.5">سجل الحركات والدخول</button>
+          <button type="button" id="btnRecycleBin" onclick="openRecycleBinModal()" class="win-btn bg-violet-700 hover:bg-violet-800 text-white text-[11px] py-0.5">سلة المحذوفات</button>
           <button type="button" id="btnBannerBulkDeleteRecords" onclick="openBulkDeleteRecordsModal()" class="win-btn bg-rose-600 hover:bg-rose-700 text-white text-[11px] py-0.5">حذف سجلات موظفين</button>
           <label class="win-btn bg-teal-600 hover:bg-teal-700 text-white text-[11px] py-0.5 cursor-pointer">
             استيراد موظفين Excel
@@ -1067,6 +1080,7 @@
       dropdowns: { from: [], to: [], workPlace: [] },
       savedUsers: [],
       auditLogs: [],
+      trash: { records: [], employees: [] },
       passwordRequests: [],
       excelImportPreset: null
     };
@@ -1756,6 +1770,7 @@
           dropdowns: { from: [], to: [], workPlace: [] },
           savedUsers: [],
           auditLogs: [],
+          trash: { records: [], employees: [] },
           passwordRequests: [],
           excelImportPreset: null
         };
@@ -2014,6 +2029,9 @@
         };
       }
       if (Array.isArray(data.savedUsers)) masterDB.savedUsers = data.savedUsers.map(u => typeof u === 'string' ? { id: u, name: '' } : u);
+      if (data.trash && typeof data.trash === 'object') {
+        masterDB.trash = { records: Array.isArray(data.trash.records) ? data.trash.records : [], employees: Array.isArray(data.trash.employees) ? data.trash.employees : [] };
+      }
       if (Array.isArray(data.auditLogs)) masterDB.auditLogs = data.auditLogs.slice(0, AUDIT_MAX_ENTRIES);
       if (Array.isArray(data.passwordRequests)) masterDB.passwordRequests = data.passwordRequests;
       if (data.excelImportPreset && typeof data.excelImportPreset === 'object') masterDB.excelImportPreset = data.excelImportPreset;
@@ -2531,19 +2549,21 @@
       const selected = getSelectedAdminEmployees();
       if (!selected.length) { showToast('حدد موظفاً واحداً على الأقل', 'warning'); return; }
       const ids = selected.map(u => u.id);
-      openConfirmModal('حذف الموظفين المحددين', `سيتم حذف ${ids.length} موظفاً وكافة سجلاتهم نهائياً. هل تريد المتابعة؟`, () => {
+      openConfirmModal('نقل الموظفين إلى سلة المحذوفات', `سيتم نقل ${ids.length} موظفاً مع بياناتهم وسجلاتهم إلى سلة المحذوفات، دون حذف نهائي. هل تريد المتابعة؟`, async () => {
+        const before=trashClone(masterDB); ensureTrashStore();
+        ids.forEach(id => {
+          const emp=masterDB.users.find(u=>String(u.id)===String(id)); if(!emp)return;
+          const saved=masterDB.savedUsers.find(u=>String(u.id)===String(id));
+          masterDB.trash.employees.push({id:trashEntryId(),employee:trashClone(emp),records:trashClone(masterDB.records[id]||[]),photo:masterDB.photos[id],savedUser:trashClone(saved||null),deletedBy:currentUser?.name||'المدير العام',deletedAt:new Date().toISOString()});
+        });
         masterDB.users = masterDB.users.filter(u => !ids.includes(u.id));
         ids.forEach(id => { delete masterDB.records[id]; delete masterDB.photos[id]; });
         masterDB.savedUsers = masterDB.savedUsers.filter(u => !ids.includes(u.id));
         selectedAdminEmployeeIds.clear();
-        if (currentUser && ids.includes(currentUser.id)) {
-          currentUser = masterDB.users[0] || null;
-          if (currentUser) loadEmployeeIntoUI(currentUser);
-        }
-        appendAuditLog('ACTIVITY', 'حذف موظفين محددين', 'نجاح', ids.join(', '));
-        tripleSave(false);
-        renderAdminPanel(); renderSavedUsersList();
-        showToast('تم حذف الموظفين المحددين', 'success');
+        if (currentUser && ids.includes(currentUser.id)) { currentUser = masterDB.users[0] || null; if (currentUser) loadEmployeeIntoUI(currentUser); }
+        appendAuditLog('ACTIVITY', 'نقل موظفين إلى سلة المحذوفات', 'نجاح', ids.join(', '));
+        if(!await tripleSave(false)){masterDB=before;showToast('فشل الحفظ السحابي؛ أُعيدت بيانات الموظفين كما كانت.','error');return;}
+        renderAdminPanel(); renderSavedUsersList(); showToast('تم نقل الموظفين وبياناتهم إلى سلة المحذوفات.','success');
       }, { requireAdminPass: true });
     }
     function saveAdminPasswordFromTable() {
@@ -2640,13 +2660,17 @@
     }
     function confirmDeleteEmployee(id) {
       if (isSubAdmin() && !getSubAdminPerm('canDelete')) { showToast('لا تملك صلاحية الحذف', 'error'); return; }
-      openConfirmModal('حذف موظف', `حذف الموظف (${id}) ورمز التحقق وكافة سجلاته نهائياً؟`, () => {
-        masterDB.users = masterDB.users.filter(u => u.id !== id);
+      openConfirmModal('نقل الموظف إلى سلة المحذوفات', `سيتم نقل الموظف (${id}) مع بياناته وصورته وسجلاته إلى سلة المحذوفات، ويمكن للمدير العام استرجاعه. هل تريد المتابعة؟`, async () => {
+        const before=trashClone(masterDB); ensureTrashStore();
+        const emp=masterDB.users.find(u=>String(u.id)===String(id)); if(!emp)return;
+        const saved=masterDB.savedUsers.find(u=>String(u.id)===String(id));
+        masterDB.trash.employees.push({id:trashEntryId(),employee:trashClone(emp),records:trashClone(masterDB.records[id]||[]),photo:masterDB.photos[id],savedUser:trashClone(saved||null),deletedBy:currentUser?.name||'المدير العام',deletedAt:new Date().toISOString()});
+        masterDB.users = masterDB.users.filter(u => String(u.id) !== String(id));
         delete masterDB.records[id]; delete masterDB.photos[id];
-        masterDB.savedUsers = masterDB.savedUsers.filter(u => u.id !== id);
-        appendAuditLog('ACTIVITY', 'حذف موظف', 'نجاح', id);
-        tripleSave(false);
-        if (currentUser && currentUser.id === id) { currentUser = masterDB.users[0] || null; if (currentUser) loadEmployeeIntoUI(currentUser); }
+        masterDB.savedUsers = masterDB.savedUsers.filter(u => String(u.id) !== String(id));
+        appendAuditLog('ACTIVITY', 'نقل موظف إلى سلة المحذوفات', 'نجاح', id);
+        if(!await tripleSave(false)){masterDB=before;showToast('فشل الحفظ السحابي؛ لم يعتمد حذف الموظف.','error');return;}
+        if (currentUser && String(currentUser.id) === String(id)) { currentUser = masterDB.users[0] || null; if (currentUser) loadEmployeeIntoUI(currentUser); }
         renderAdminPanel(); renderSavedUsersList();
       }, { requireAdminPass: true });
     }
@@ -2930,13 +2954,17 @@
       if (!ids.length) { showToast('اختر موظفاً واحداً على الأقل', 'warning'); return; }
       const scope = document.getElementById('bulkDeleteScope').value;
       openConfirmModal('تأكيد حذف السجلات', `حذف سجلات (${ids.length}) موظف حسب النطاق المحدد؟`, async () => {
+        ensureTrashStore();
+        const before = trashClone(masterDB);
         ids.forEach(id => {
           const cur = getEmployeeRecords(id);
-          if (scope === 'ALL') masterDB.records[id] = [];
-          else masterDB.records[id] = cur.filter(r => !(r.date || '').startsWith(selectedMonthKey));
+          const removed = scope === 'ALL' ? cur : cur.filter(r => (r.date || '').startsWith(selectedMonthKey));
+          const kept = scope === 'ALL' ? [] : cur.filter(r => !(r.date || '').startsWith(selectedMonthKey));
+          if (removed.length) { const emp=masterDB.users.find(u=>String(u.id)===String(id)); masterDB.trash.records.push({ id:trashEntryId(), employeeId:String(id), employeeName:emp?.name||'', records:trashClone(removed), scopeLabel:scope==='ALL'?'جميع السجلات':'الشهر المحدد', deletedBy:currentUser?.name||'المدير العام', deletedById:String(currentUser?.id||''), deletedAt:new Date().toISOString() }); }
+          masterDB.records[id] = kept;
         });
         appendAuditLog('ACTIVITY', 'حذف سجلات جماعي', 'نجاح', `عدد الموظفين: ${ids.length}، النطاق: ${scope}`);
-        await tripleSave(true);
+        if (!await tripleSave(false)) { masterDB=before; showToast('فشل الحفظ السحابي؛ لم يتم اعتماد الحذف.','error'); return; }
         closeBulkDeleteRecordsModal();
         populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
       }, { requireAdminPass: true });
@@ -3243,17 +3271,85 @@
       return isSubAdmin() ? getSubAdminPerm('canClearMonth') : hasUserPermission(currentUser, 'canClearMonth');
     }
 
+    function ensureTrashStore() {
+      if (!masterDB.trash || typeof masterDB.trash !== 'object') masterDB.trash = { records: [], employees: [] };
+      if (!Array.isArray(masterDB.trash.records)) masterDB.trash.records = [];
+      if (!Array.isArray(masterDB.trash.employees)) masterDB.trash.employees = [];
+    }
+    function trashClone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
+    function trashEntryId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `trash_${Date.now()}_${Math.random().toString(36).slice(2,10)}`; }
+    function escapeTrashText(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function openRecycleBinModal() {
+      if (!isSuperAdmin()) { showToast('سلة المحذوفات متاحة للمدير العام فقط', 'error'); return; }
+      ensureTrashStore(); renderRecycleBin();
+      const m=document.getElementById('recycleBinModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeRecycleBinModal() { const m=document.getElementById('recycleBinModal'); if(m){m.classList.add('hidden');m.classList.remove('flex');} }
+    function renderRecycleBin() {
+      if (!isSuperAdmin()) return;
+      ensureTrashStore();
+      const rr=masterDB.trash.records, ee=masterDB.trash.employees;
+      const rEl=document.getElementById('trashRecordsList'), eEl=document.getElementById('trashEmployeesList');
+      if (rEl) rEl.innerHTML = rr.length ? `<table class="w-full text-right text-[11px] border-collapse"><thead class="bg-slate-100"><tr><th class="p-2">الموظف</th><th class="p-2">النطاق</th><th class="p-2">عدد السجلات</th><th class="p-2">الحذف بواسطة</th><th class="p-2">تاريخ الحذف</th><th class="p-2">إجراءات</th></tr></thead><tbody>${rr.map((x,i)=>`<tr class="border-b"><td class="p-2">${escapeTrashText(x.employeeName||x.employeeId)}</td><td class="p-2">${escapeTrashText(x.scopeLabel||'سجلات')}</td><td class="p-2">${Array.isArray(x.records)?x.records.length:0}</td><td class="p-2">${escapeTrashText(x.deletedBy||'-')}</td><td class="p-2">${escapeTrashText(x.deletedAt||'-')}</td><td class="p-2 whitespace-nowrap"><button class="win-btn bg-emerald-600 text-white" onclick="restoreTrashRecord(${i})">استرجاع</button> <button class="win-btn bg-rose-600 text-white" onclick="permanentlyDeleteTrash('records',${i})">حذف نهائي</button></td></tr>`).join('')}</tbody></table>` : '<p class="text-slate-400 text-[11px] py-2">لا توجد سجلات محذوفة.</p>';
+      if (eEl) eEl.innerHTML = ee.length ? `<table class="w-full text-right text-[11px] border-collapse"><thead class="bg-slate-100"><tr><th class="p-2">الاسم</th><th class="p-2">رقم الهوية</th><th class="p-2">عدد السجلات المحفوظة</th><th class="p-2">الحذف بواسطة</th><th class="p-2">تاريخ الحذف</th><th class="p-2">إجراءات</th></tr></thead><tbody>${ee.map((x,i)=>`<tr class="border-b"><td class="p-2">${escapeTrashText(x.employee?.name||'-')}</td><td class="p-2">${escapeTrashText(x.employee?.id||'-')}</td><td class="p-2">${Array.isArray(x.records)?x.records.length:0}</td><td class="p-2">${escapeTrashText(x.deletedBy||'-')}</td><td class="p-2">${escapeTrashText(x.deletedAt||'-')}</td><td class="p-2 whitespace-nowrap"><button class="win-btn bg-emerald-600 text-white" onclick="restoreTrashEmployee(${i})">استرجاع الموظف</button> <button class="win-btn bg-rose-600 text-white" onclick="permanentlyDeleteTrash('employees',${i})">حذف نهائي</button></td></tr>`).join('')}</tbody></table>` : '<p class="text-slate-400 text-[11px] py-2">لا توجد بيانات موظفين محذوفة.</p>';
+      const c=document.getElementById('trashCounts'); if(c)c.textContent=`سجلات: ${rr.length} | موظفون: ${ee.length}`;
+    }
+    async function restoreTrashRecord(index) {
+      if (!isSuperAdmin()) return;
+      ensureTrashStore(); const item=masterDB.trash.records[index]; if(!item) return;
+      const targetId=String(item.employeeId);
+      if(!masterDB.users.some(u=>String(u.id)===targetId)){showToast('استرجع بيانات الموظف أولاً من قسم الموظفين المحذوفين، ثم استرجع سجلاته.','warning');return;}
+      const before=trashClone(masterDB);
+      const existing=masterDB.records[targetId]||[]; const existingDates=new Set(existing.map(r=>String(r.date)));
+      const restored=(item.records||[]).filter(r=>!existingDates.has(String(r.date)));
+      const conflicts=(item.records||[]).filter(r=>existingDates.has(String(r.date)));
+      if(!restored.length){showToast('السجلات موجودة حالياً؛ لم نحذف النسخة الموجودة من سلة المحذوفات.','warning');return;}
+      masterDB.records[targetId]=[...existing,...trashClone(restored)].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+      if(conflicts.length) item.records=trashClone(conflicts); else masterDB.trash.records.splice(index,1);
+      appendAuditLog('ACTIVITY','استرجاع سجلات من سلة المحذوفات','نجاح',`${targetId}: ${restored.length} سجل`);
+      if(!await tripleSave(false)){masterDB=before;showToast('فشل حفظ الاسترجاع سحابياً؛ أُعيدت الحالة السابقة.','error');return;}
+      renderRecycleBin(); if(currentUser&&String(currentUser.id)===targetId){populateMonthFilter();renderAttendanceTable();recalculateKPIs();} showToast(`تم استرجاع ${restored.length} سجل بنجاح`,'success');
+    }
+    async function restoreTrashEmployee(index) {
+      if (!isSuperAdmin()) return;
+      ensureTrashStore(); const item=masterDB.trash.employees[index]; if(!item?.employee) return;
+      if(masterDB.users.some(u=>String(u.id)===String(item.employee.id))){showToast('يوجد موظف حالي بنفس رقم الهوية؛ لم يتم الاسترجاع لتجنب دمج بيانات مختلفة.','error');return;}
+      const before=trashClone(masterDB);
+      masterDB.users.push(trashClone(item.employee)); masterDB.records[item.employee.id]=trashClone(item.records||[]);
+      if(item.photo!==undefined) masterDB.photos[item.employee.id]=item.photo;
+      if(item.savedUser) masterDB.savedUsers.push(trashClone(item.savedUser));
+      masterDB.trash.employees.splice(index,1);
+      appendAuditLog('ACTIVITY','استرجاع موظف من سلة المحذوفات','نجاح',String(item.employee.id));
+      if(!await tripleSave(false)){masterDB=before;showToast('فشل حفظ الاسترجاع سحابياً؛ أُعيدت الحالة السابقة.','error');return;}
+      renderRecycleBin();renderAdminPanel();renderSavedUsersList();showToast('تم استرجاع الموظف وبياناته وسجلاته.','success');
+    }
+    async function permanentlyDeleteTrash(kind,index) {
+      if (!isSuperAdmin()) return;
+      ensureTrashStore(); const list=kind==='employees'?masterDB.trash.employees:masterDB.trash.records; if(!list[index])return;
+      openConfirmModal('تأكيد الحذف النهائي','هذا الإجراء لا يمكن التراجع عنه. هل تريد حذف العنصر نهائياً؟',async()=>{
+        const before=trashClone(masterDB); list.splice(index,1); appendAuditLog('ACTIVITY','حذف نهائي من سلة المحذوفات','نجاح',kind);
+        if(!await tripleSave(false)){masterDB=before;showToast('فشل الحذف النهائي سحابياً؛ لم يعتمد التغيير.','error');return;}
+        renderRecycleBin();showToast('تم الحذف النهائي بعد تأكيد الحفظ السحابي.','success');
+      },{requireAdminPass:true});
+    }
+
     async function commitOwnRecordDeletion(nextRecords, action, details, successMessage, refreshForm = false) {
       if (!currentUser) return false;
       const empId = currentUser.id;
-      const previousRecords = [...getEmployeeRecords(empId)];
-      const previousAuditLogs = [...(masterDB.auditLogs || [])];
+      const previousRecords = trashClone(getEmployeeRecords(empId));
+      const previousTrash = trashClone(masterDB.trash || { records: [], employees: [] });
+      const previousAuditLogs = trashClone(masterDB.auditLogs || []);
+      const retainedKeys = new Set((nextRecords || []).map(r => String(r.date || '')));
+      const removedRecords = previousRecords.filter(r => !retainedKeys.has(String(r.date || '')));
+      ensureTrashStore();
+      if (removedRecords.length) masterDB.trash.records.push({ id: trashEntryId(), employeeId: String(empId), employeeName: currentUser.name || '', records: trashClone(removedRecords), scopeLabel: action, deletedBy: currentUser.name || String(currentUser.id), deletedById: String(currentUser.id), deletedAt: new Date().toISOString() });
       nextRecords.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
       masterDB.records[empId] = nextRecords;
       appendAuditLog('ACTIVITY', action, 'نجاح', details);
       const saved = await tripleSave(false);
       if (!saved) {
         masterDB.records[empId] = previousRecords;
+        masterDB.trash = previousTrash;
         masterDB.auditLogs = previousAuditLogs;
         populateMonthFilter(); renderAttendanceTable(); recalculateKPIs();
         showToast('لم يتم اعتماد الحذف؛ فشل الحفظ السحابي وأُعيدت السجلات كما كانت.', 'error');
@@ -3699,6 +3795,7 @@
       setExcelImportRowSelected, applyExcelEmployeesImport, openAuditLogModal, closeAuditLogModal,
       renderAuditLogTable, exportAuditLogCSV, requestClearAuditLog, openBulkDeleteRecordsModal,
       closeBulkDeleteRecordsModal, toggleBulkDeleteSelectAll, requestExecuteBulkDeleteRecords,
+      openRecycleBinModal, closeRecycleBinModal, restoreTrashRecord, restoreTrashEmployee, permanentlyDeleteTrash, renderRecycleBin,
       syncCurrentEmployeeMeta, saveCurrentEmployeeProfile, handlePhotoUpload, onPhotoZoomChange, saveCroppedPhoto,
       clearEmployeePhoto, updateDayNameFromDate, saveLateThresholdSetting, openComboList,
       renderComboList, selectComboItem, deleteComboItem, calcFormRowTotal,
